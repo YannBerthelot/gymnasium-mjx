@@ -101,6 +101,10 @@ def patch_warp_plane_capsule() -> bool:
 #: MuJoCo releases on which MuJoCo Warp's routing of a capsule on a cylinder
 #: was read and the replacement checked against C MuJoCo (L40S).
 CAPSULE_CYLINDER_CHECKED_RELEASES = ((3, 15),)
+#: MuJoCo releases whose bundled MuJoCo Warp already gives C's contacts for
+#: the pair: C 4 replaced the tilted search by clipping an edge against a
+#: face, which Warp's convex collider does too (checked against C 4.0.1).
+CAPSULE_CYLINDER_NATIVE_RELEASES = ((4, 0),)
 
 _capsule_cylinder_patched = False
 
@@ -117,17 +121,21 @@ def patch_warp_capsule_cylinder() -> bool:
     one Pusher step then moved the object by up to 1e-3, about half of what
     it moved. This routes the pair to Warp's primitive colliders, adding one
     that follows C (warp_capsule_cylinder), before Warp builds its kernels.
-    Returns whether it holds; False, with a warning, on an unchecked MuJoCo
-    version."""
+    Returns whether Warp gives C's contacts: True, unpatched, on the
+    releases whose Warp already does (MuJoCo 4.0); False, with a warning, on
+    an unchecked MuJoCo version."""
     global _capsule_cylinder_patched
     if _capsule_cylinder_patched:
         return True
     version = mujoco.mj_version()
     release = (version // 1_000_000, version // 1_000 % 1_000)
+    if release in CAPSULE_CYLINDER_NATIVE_RELEASES:
+        return True
     if release not in CAPSULE_CYLINDER_CHECKED_RELEASES:
         warnings.warn(
             "gymnasium-mjx's capsule-on-cylinder fix for MuJoCo Warp is off: it"
-            f" was checked on MuJoCo 3.15, not {mujoco.__version__}.",
+            f" was checked on MuJoCo 3.15 and is not needed on 4.0, not"
+            f" {mujoco.__version__}.",
             stacklevel=3,
         )
         return False

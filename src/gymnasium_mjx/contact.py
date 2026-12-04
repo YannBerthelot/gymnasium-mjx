@@ -137,10 +137,10 @@ def _norm(vector: jax.Array) -> jax.Array:
     return jnp.where(square > 0, jnp.sqrt(safe), 0.0)
 
 
-def _penetration(capsule, cylinder) -> tuple[jax.Array, jax.Array, jax.Array]:
+def _local_penetration(capsule, cylinder) -> tuple[jax.Array, jax.Array, jax.Array]:
     """The exact penetration of a capsule into a cylinder, as C MuJoCo's EPA
-    converges to it: depth (negative apart), the normal from the capsule to
-    the cylinder, and the midpoint of the two surfaces' deepest points.
+    converges to it, in the cylinder's frame: the depth (negative apart), the
+    normal from the capsule to the cylinder, and the capsule's deepest point.
 
     In the cylinder's frame (radius R, half height H), with the capsule's
     segment P, Q and radius r, the depth is the least over unit directions n
@@ -240,6 +240,14 @@ def _penetration(capsule, cylinder) -> tuple[jax.Array, jax.Array, jax.Array]:
             jnp.where(jnp.abs(n[2]) <= tolerance, side + depth * n, rim + depth * n),
         ),
     )
+    return depth, n, x1
+
+
+def _penetration(capsule, cylinder) -> tuple[jax.Array, jax.Array, jax.Array]:
+    """_local_penetration in world coordinates: the distance (negative when
+    the geoms overlap), the normal from the capsule to the cylinder and the
+    midpoint of the two surfaces' deepest points."""
+    depth, n, x1 = _local_penetration(capsule, cylinder)
     position = x1 - 0.5 * depth * n
     world = cylinder.mat
     return -depth, world @ n, cylinder.pos + world @ position
@@ -290,8 +298,147 @@ def _capsule_cylinder(capsule, cylinder, margin, distinct):
     return dists, jnp.stack(positions), frames
 
 
+# C MuJoCo 4's multicontact (mjc_multicontact, engine_collision_gjk.c): an
+# edge meets a face when their directions' cosine is below mjEDGE_TOL; a
+# cylinder's cap is a regular 16-gon; clipping keeps points at most
+# CLIP_SLOTS long (two ends, then one more a clipping edge at most).
+EDGE_TOL = 0.0888
+CAP_SIDES, CLIP_SLOTS = 16, 20
+
+
+def _cap(radius, height, sign):
+    """C's cylinderFace: the cap (sign 1 top, -1 bottom) as a 16-gon, in the
+    cylinder's frame, its vertices turning clockwise seen from outside."""
+    angle = jnp.arange(CAP_SIDES) * (2 * jnp.pi / CAP_SIDES)
+    return jnp.stack(
+        [
+            jnp.cos(angle) * radius,
+            -jnp.sin(angle) * radius * sign,
+            jnp.full(CAP_SIDES, sign * height),
+        ],
+        axis=1,
+    )
+
+
+def _compact(points, keep):
+    """The kept points first, in order, and their count."""
+    slot = jnp.where(keep, jnp.cumsum(keep) - 1, points.shape[0])
+    packed = jnp.zeros_like(points).at[slot].set(points, mode="drop")
+    return packed[:CLIP_SLOTS], jnp.sum(keep)
+
+
+def _clip(segment, cap, outward):
+    """C's polygonClip of a segment (a two-point polygon) by each edge of
+    the cap in turn (Sutherland-Hodgman), in C's order of points."""
+    edges = jnp.roll(cap, -1, axis=0) - cap
+    normals = jax.vmap(lambda e: jnp.cross(e, outward))(edges)
+    normals = normals / jax.vmap(_norm)(normals)[:, None]
+
+    def by_edge(polygon, edge):
+        points, count = polygon
+        corner, normal = edge
+        index = jnp.arange(CLIP_SLOTS)
+        p = points
+        q = points[jnp.where(index < count - 1, index + 1, 0)]
+        p_side, q_side = (p - corner) @ normal, (q - corner) @ normal
+        p_in, q_in = p_side > -mujoco.mjMINVAL, q_side > -mujoco.mjMINVAL
+        valid = index < count
+        denominator = p_side - q_side
+        t = p_side / jnp.where(denominator != 0, denominator, 1.0)
+        crossing = (
+            valid & (p_in != q_in) & (denominator != 0) & (t >= 0) & (t <= 1)
+        )
+        cut = p + t[:, None] * (q - p)
+        candidates = jnp.stack([cut, q], axis=1).reshape(-1, 3)
+        keep = jnp.stack([crossing, valid & q_in], axis=1).reshape(-1)
+        return _compact(candidates, keep), None
+
+    start = jnp.zeros((CLIP_SLOTS, 3), segment.dtype).at[:2].set(segment)
+    (points, count), _ = jax.lax.scan(by_edge, (start, 2), (cap, normals))
+    return points, count
+
+
+def _capsule_cylinder_clipped(capsule, cylinder, margin, _):
+    """C MuJoCo 4's mjc_Convex: the penetration, then, if the capsule lies
+    along a cap it presses on (its axis within EDGE_TOL of the cap's plane),
+    the capsule's line through its deepest point clipped to the cap: the
+    clipped ends within half the margin of the cap, the two farthest apart
+    when clipping left more, each a contact of its own depth."""
+    radius, height = cylinder.size[0], cylinder.size[1]
+    depth, n, deepest = _local_penetration(capsule, cylinder)
+    world = cylinder.mat
+    single_pos = cylinder.pos + world @ (deepest - 0.5 * depth * n)
+    half_margin = 0.5 * margin
+
+    # The cap the contact presses on: its outward normal is -n.
+    sign = jnp.where(n[2] < 0, 1.0, -1.0)
+    outward = jnp.array([0.0, 0.0, 1.0]) * sign
+    cap = _cap(radius, height, sign)
+    axis = cylinder.mat.T @ capsule.mat[:, 2]
+    centre = cylinder.mat.T @ (capsule.pos - cylinder.pos)
+    # C's line: through the deepest point pushed by half the margin.
+    through = deepest + half_margin * n
+    along = jnp.dot(through - centre, axis)
+    segment = jnp.stack(
+        [
+            through - (along + capsule.size[1]) * axis,
+            through + (capsule.size[1] - along) * axis,
+        ]
+    )
+    points, count = _clip(segment, cap, outward)
+    heights = (points - cap[0]) @ outward
+    points, count = _compact(
+        points, (jnp.arange(CLIP_SLOTS) < count) & (heights <= half_margin)
+    )
+
+    # More than two: the two farthest apart, first found first.
+    gaps = jnp.sum((points[None] - points[:, None]) ** 2, axis=-1)
+    index = jnp.arange(CLIP_SLOTS)
+    valid = index < count
+    pairs = valid[:, None] & valid[None] & (index[:, None] < index[None])
+    best = jnp.argmax(jnp.where(pairs, gaps, -1.0).ravel())
+    first = jnp.where(count > 2, best // CLIP_SLOTS, 0)
+    second = jnp.where(count > 2, best % CLIP_SLOTS, 1)
+    chosen = points[jnp.stack([first, second])]
+    used = jnp.stack([count >= 1, count >= 2])
+
+    heights = (chosen - cap[0]) @ outward
+    on_cap = chosen - heights[:, None] * outward
+    clipped_pos = cylinder.pos + (
+        world @ ((chosen + on_cap + half_margin * outward) / 2).T
+    ).T
+    clipped_dist = heights + half_margin
+
+    clips = (
+        (-depth < margin)
+        & (jnp.abs(n[2]) > jnp.sqrt(jnp.finfo(n.dtype).eps))
+        & (jnp.abs(axis[2]) < EDGE_TOL)
+        & (count >= 1)
+    )
+    dists = jnp.where(
+        clips,
+        jnp.where(used, clipped_dist, 1e10),
+        jnp.array([-depth, 1e10]),
+    )
+    positions = jnp.where(clips, clipped_pos, jnp.stack([single_pos, single_pos]))
+    normal = jnp.where(clips, -world @ outward, world @ n)
+    frame = mjx_math.make_frame(normal)
+    pad = CAPSULE_CYLINDER_NCON - 2
+    return (
+        jnp.concatenate([jnp.where(dists < margin, dists, 1e10), jnp.full(pad, 1e10)]),
+        jnp.concatenate([positions, jnp.zeros((pad, 3), positions.dtype)]),
+        jnp.stack([frame] * CAPSULE_CYLINDER_NCON),
+    )
+
+
+# C MuJoCo 4 replaced the tilted search by clipping (at most two contacts).
+CLIPS = mujoco.mj_version() >= 4_000_000
+CAPSULE_CYLINDER_NCON = 2 if CLIPS else 5
+
+
 def capsule_cylinder(m, d, _, geom: jax.Array) -> Collision:
-    """MJX collider (capsule, cylinder) with C MuJoCo's contacts, 5 a pair."""
+    """MJX collider (capsule, cylinder) with the installed C MuJoCo's
+    contacts: 5 slots a pair on MuJoCo 3, 2 on MuJoCo 4."""
     capsule_geom, cylinder_geom = geom.T
     infos = [
         GeomInfo(d.geom_xpos[g], d.geom_xmat[g], m.geom_size[g])
@@ -301,11 +448,12 @@ def capsule_cylinder(m, d, _, geom: jax.Array) -> Collision:
     distinct = TILT * jnp.minimum(
         m.geom_rbound[capsule_geom], m.geom_rbound[cylinder_geom]
     )
-    collision = jax.vmap(_capsule_cylinder)(*infos, margin, distinct)
+    pair = _capsule_cylinder_clipped if CLIPS else _capsule_cylinder
+    collision = jax.vmap(pair)(*infos, margin, distinct)
     return jax.tree_util.tree_map(jnp.concatenate, collision)
 
 
-capsule_cylinder.ncon = 5
+capsule_cylinder.ncon = CAPSULE_CYLINDER_NCON
 
 
 C_COLLIDERS = {
