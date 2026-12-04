@@ -1,0 +1,165 @@
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 7588.017022987485, "task": "Hopper-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 8188.598951652118, "task": "Hopper-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 7459.257798988811, "task": "Hopper-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 18063.48374958216, "task": "HalfCheetah-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 18805.696964192222, "task": "HalfCheetah-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 15283.445931679804, "task": "HalfCheetah-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 4197.449709820616, "task": "Ant-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 4097.69851613637, "task": "Ant-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 3535.8781588748407, "task": "Ant-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 3751.0378606909826, "task": "Humanoid-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 3432.609012947485, "task": "Humanoid-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 3416.4163932718784, "task": "Humanoid-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium (async)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 16150.432829764366, "task": "Hopper-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium (async)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 15105.837076747015, "task": "Hopper-v5", "n_envs": 64, "steps": 300}
+{"side": "gymnasium (async)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 10945.030931857322, "task": "HalfCheetah-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium (async)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 15554.153022889237, "task": "HalfCheetah-v5", "n_envs": 64, "steps": 300}
+{"side": "gymnasium (async)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 6990.382207845531, "task": "Ant-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium (async)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 10590.626322602851, "task": "Ant-v5", "n_envs": 64, "steps": 300}
+{"side": "gymnasium (async)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 7295.864724974647, "task": "Humanoid-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium (async)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 9877.95284544824, "task": "Humanoid-v5", "n_envs": 64, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 8391.301137839791, "task": "Walker2d-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 9125.576811741787, "task": "Walker2d-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 9028.370330566984, "task": "Walker2d-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 2560.824710685843, "task": "HumanoidStandup-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 2663.7395365275593, "task": "HumanoidStandup-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 2573.9120919001093, "task": "HumanoidStandup-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 34642.404685678346, "task": "InvertedPendulum-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 46336.79987455524, "task": "InvertedPendulum-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 44380.26144467049, "task": "InvertedPendulum-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 15797.80825044458, "task": "InvertedDoublePendulum-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 18243.680779187875, "task": "InvertedDoublePendulum-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 17277.646504091863, "task": "InvertedDoublePendulum-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 24002.32154233517, "task": "Reacher-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 29606.1459230979, "task": "Reacher-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 29289.81302733198, "task": "Reacher-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 14729.002537322916, "task": "Swimmer-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 17338.494686694285, "task": "Swimmer-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 16722.647689538313, "task": "Swimmer-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 16839.60179115916, "task": "Pusher-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 20304.835230156077, "task": "Pusher-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium (sync)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 18847.175734546214, "task": "Pusher-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium (async)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 18332.897581304645, "task": "Walker2d-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium (async)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 17770.44447399568, "task": "Walker2d-v5", "n_envs": 64, "steps": 300}
+{"side": "gymnasium (async)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 5877.273895820546, "task": "HumanoidStandup-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium (async)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 9212.898188544481, "task": "HumanoidStandup-v5", "n_envs": 64, "steps": 300}
+{"side": "gymnasium (async)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 20441.816390126784, "task": "InvertedPendulum-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium (async)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 41460.32865311895, "task": "InvertedPendulum-v5", "n_envs": 64, "steps": 300}
+{"side": "gymnasium (async)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 17220.14515189383, "task": "InvertedDoublePendulum-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium (async)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 26379.980836345025, "task": "InvertedDoublePendulum-v5", "n_envs": 64, "steps": 300}
+{"side": "gymnasium (async)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 16794.36007173216, "task": "Reacher-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium (async)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 22666.669865012085, "task": "Reacher-v5", "n_envs": 64, "steps": 300}
+{"side": "gymnasium (async)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 16932.29845024554, "task": "Swimmer-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium (async)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 18214.911642064097, "task": "Swimmer-v5", "n_envs": 64, "steps": 300}
+{"side": "gymnasium (async)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 17333.464392003098, "task": "Pusher-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium (async)", "device": "cpu (x86_64, 192 cores)", "compile_seconds": 0.0, "steps_per_second": 18613.472325223534, "task": "Pusher-v5", "n_envs": 64, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 16.5, "steps_per_second": 86.46492929231859, "task": "Hopper-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 16.2, "steps_per_second": 554.6433151400728, "task": "Hopper-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 16.9, "steps_per_second": 7309.27762282441, "task": "Hopper-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 15.9, "steps_per_second": 25556.512295485834, "task": "Hopper-v5", "n_envs": 1024, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 17.9, "steps_per_second": 75693.22483583933, "task": "Hopper-v5", "n_envs": 4096, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 5.6, "steps_per_second": 226.05422990232628, "task": "HalfCheetah-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 5.4, "steps_per_second": 1280.1758548786445, "task": "HalfCheetah-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 6.8, "steps_per_second": 13402.52602631449, "task": "HalfCheetah-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 7.7, "steps_per_second": 56268.96694937031, "task": "HalfCheetah-v5", "n_envs": 1024, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 5.2, "steps_per_second": 168247.71238411652, "task": "HalfCheetah-v5", "n_envs": 4096, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 18.9, "steps_per_second": 44.1519586366366, "task": "Ant-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 17.2, "steps_per_second": 246.04593352379518, "task": "Ant-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 18.0, "steps_per_second": 2646.9512317418075, "task": "Ant-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 20.5, "steps_per_second": 7868.29990582349, "task": "Ant-v5", "n_envs": 1024, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 21.8, "steps_per_second": 26867.361257881697, "task": "Ant-v5", "n_envs": 4096, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 32.3, "steps_per_second": 50.93926729083037, "task": "Humanoid-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 41.2, "steps_per_second": 138.9163742329317, "task": "Humanoid-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 46.7, "steps_per_second": 1600.5626037898548, "task": "Humanoid-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 67.4, "steps_per_second": 4425.175263511364, "task": "Humanoid-v5", "n_envs": 1024, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 68.3, "steps_per_second": 11320.177601411431, "task": "Humanoid-v5", "n_envs": 4096, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 25.1, "steps_per_second": 65.05557390785502, "task": "Walker2d-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 20.2, "steps_per_second": 374.1221312150751, "task": "Walker2d-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 20.2, "steps_per_second": 4617.438886223775, "task": "Walker2d-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 22.0, "steps_per_second": 17195.09456200864, "task": "Walker2d-v5", "n_envs": 1024, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 21.1, "steps_per_second": 51510.56292747015, "task": "Walker2d-v5", "n_envs": 4096, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 50.6, "steps_per_second": 34.93193337978642, "task": "HumanoidStandup-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 53.8, "steps_per_second": 156.25763411623328, "task": "HumanoidStandup-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 64.9, "steps_per_second": 1208.7448168690016, "task": "HumanoidStandup-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 77.7, "steps_per_second": 4025.957818367861, "task": "HumanoidStandup-v5", "n_envs": 1024, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 62.7, "steps_per_second": 8721.219894921383, "task": "HumanoidStandup-v5", "n_envs": 4096, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 10.4, "steps_per_second": 300.69562535008225, "task": "InvertedPendulum-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 10.0, "steps_per_second": 2501.691599446092, "task": "InvertedPendulum-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 10.0, "steps_per_second": 40863.51252853555, "task": "InvertedPendulum-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 9.4, "steps_per_second": 162701.38249296884, "task": "InvertedPendulum-v5", "n_envs": 1024, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 9.7, "steps_per_second": 601697.009757161, "task": "InvertedPendulum-v5", "n_envs": 4096, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 13.8, "steps_per_second": 76.77358501235253, "task": "InvertedDoublePendulum-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 16.5, "steps_per_second": 1343.6632371302032, "task": "InvertedDoublePendulum-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 14.0, "steps_per_second": 16015.999917200705, "task": "InvertedDoublePendulum-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 13.3, "steps_per_second": 82757.12372566617, "task": "InvertedDoublePendulum-v5", "n_envs": 1024, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 15.0, "steps_per_second": 292562.52053032664, "task": "InvertedDoublePendulum-v5", "n_envs": 4096, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 13.5, "steps_per_second": 218.4205353138383, "task": "Reacher-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 13.1, "steps_per_second": 2332.261744493587, "task": "Reacher-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 13.9, "steps_per_second": 16643.258638485306, "task": "Reacher-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 13.3, "steps_per_second": 63247.1291534173, "task": "Reacher-v5", "n_envs": 1024, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 14.2, "steps_per_second": 231103.44107054168, "task": "Reacher-v5", "n_envs": 4096, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 15.2, "steps_per_second": 133.25234433757836, "task": "Swimmer-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 16.5, "steps_per_second": 735.5184357803204, "task": "Swimmer-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 16.3, "steps_per_second": 7526.264050096423, "task": "Swimmer-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 16.5, "steps_per_second": 28271.020195346504, "task": "Swimmer-v5", "n_envs": 1024, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 16.2, "steps_per_second": 107548.67072919264, "task": "Swimmer-v5", "n_envs": 4096, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 11.2, "steps_per_second": 234.68816715597077, "task": "Pusher-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 10.8, "steps_per_second": 1914.9032956865628, "task": "Pusher-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 12.2, "steps_per_second": 19165.347767198662, "task": "Pusher-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 11.4, "steps_per_second": 69329.11830262278, "task": "Pusher-v5", "n_envs": 1024, "steps": 300}
+{"side": "gymnasium-mjx (mjx)", "device": "NVIDIA L40S", "compile_seconds": 11.6, "steps_per_second": 195507.3412480427, "task": "Pusher-v5", "n_envs": 4096, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 1.3, "steps_per_second": 788.2681297360838, "task": "InvertedPendulum-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 1.2, "steps_per_second": 12365.321522458804, "task": "InvertedPendulum-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 1.4, "steps_per_second": 173062.84484867522, "task": "InvertedPendulum-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 2.8, "steps_per_second": 676226.0047085107, "task": "InvertedPendulum-v5", "n_envs": 1024, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 10.6, "steps_per_second": 2535716.112752072, "task": "InvertedPendulum-v5", "n_envs": 4096, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 1.4, "steps_per_second": 317.8515628374337, "task": "InvertedDoublePendulum-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 1.3, "steps_per_second": 4925.304888689433, "task": "InvertedDoublePendulum-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 1.7, "steps_per_second": 63299.35249563495, "task": "InvertedDoublePendulum-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 3.6, "steps_per_second": 256734.2535362541, "task": "InvertedDoublePendulum-v5", "n_envs": 1024, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 21.6, "steps_per_second": 909186.5846218945, "task": "InvertedDoublePendulum-v5", "n_envs": 4096, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 1.9, "steps_per_second": 669.6290490386627, "task": "Reacher-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 1.7, "steps_per_second": 10533.626935724144, "task": "Reacher-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 2.1, "steps_per_second": 143329.86051649405, "task": "Reacher-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 5.0, "steps_per_second": 568092.2846672299, "task": "Reacher-v5", "n_envs": 1024, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 23.1, "steps_per_second": 1757353.3376004896, "task": "Reacher-v5", "n_envs": 4096, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 1.5, "steps_per_second": 348.91090982464823, "task": "Swimmer-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 1.8, "steps_per_second": 5178.265813803896, "task": "Swimmer-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 2.3, "steps_per_second": 64842.12576521806, "task": "Swimmer-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 5.9, "steps_per_second": 244848.7430913259, "task": "Swimmer-v5", "n_envs": 1024, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 25.4, "steps_per_second": 879912.7691030205, "task": "Swimmer-v5", "n_envs": 4096, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 2.1, "steps_per_second": 690.2905777571104, "task": "HalfCheetah-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 2.0, "steps_per_second": 10257.596301751328, "task": "HalfCheetah-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 2.6, "steps_per_second": 132859.49432331428, "task": "HalfCheetah-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 5.7, "steps_per_second": 492312.7512054424, "task": "HalfCheetah-v5", "n_envs": 1024, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 26.1, "steps_per_second": 1572078.8861571662, "task": "HalfCheetah-v5", "n_envs": 4096, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 2.4, "steps_per_second": 303.420947713582, "task": "Hopper-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 1.8, "steps_per_second": 4542.600183466918, "task": "Hopper-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 2.4, "steps_per_second": 56577.24370488742, "task": "Hopper-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 6.1, "steps_per_second": 206080.33550136085, "task": "Hopper-v5", "n_envs": 1024, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 24.4, "steps_per_second": 693010.3950483957, "task": "Hopper-v5", "n_envs": 4096, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 2.1, "steps_per_second": 304.48747306913924, "task": "Walker2d-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 1.7, "steps_per_second": 4051.495384403386, "task": "Walker2d-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 2.3, "steps_per_second": 50978.43656780219, "task": "Walker2d-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 5.8, "steps_per_second": 183654.52489129096, "task": "Walker2d-v5", "n_envs": 1024, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 22.7, "steps_per_second": 599579.9497590989, "task": "Walker2d-v5", "n_envs": 4096, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 1.5, "steps_per_second": 611.0467774018621, "task": "Pusher-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 2.0, "steps_per_second": 10268.46710247377, "task": "Pusher-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 2.2, "steps_per_second": 119658.65089802911, "task": "Pusher-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 5.4, "steps_per_second": 415296.54799824144, "task": "Pusher-v5", "n_envs": 1024, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 22.6, "steps_per_second": 1180485.6929667385, "task": "Pusher-v5", "n_envs": 4096, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 1.7, "steps_per_second": 208.12147101616156, "task": "Ant-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 1.9, "steps_per_second": 2589.627392364937, "task": "Ant-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 2.5, "steps_per_second": 31009.371705390455, "task": "Ant-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 5.7, "steps_per_second": 115575.0214993414, "task": "Ant-v5", "n_envs": 1024, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 16.8, "steps_per_second": 343576.75402090745, "task": "Ant-v5", "n_envs": 4096, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 1.8, "steps_per_second": 171.99996366334605, "task": "Humanoid-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 2.0, "steps_per_second": 2174.6273534211127, "task": "Humanoid-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 2.1, "steps_per_second": 28922.444985768965, "task": "Humanoid-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 5.1, "steps_per_second": 106436.59911572651, "task": "Humanoid-v5", "n_envs": 1024, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 20.0, "steps_per_second": 301542.7894234647, "task": "Humanoid-v5", "n_envs": 4096, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 1.7, "steps_per_second": 154.11536564723428, "task": "HumanoidStandup-v5", "n_envs": 1, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 1.9, "steps_per_second": 1945.351897491574, "task": "HumanoidStandup-v5", "n_envs": 16, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 2.6, "steps_per_second": 23990.494973810117, "task": "HumanoidStandup-v5", "n_envs": 256, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 5.0, "steps_per_second": 89073.69050679773, "task": "HumanoidStandup-v5", "n_envs": 1024, "steps": 300}
+{"side": "gymnasium-mjx (warp)", "device": "NVIDIA L40S", "compile_seconds": 22.0, "steps_per_second": 252830.62115724012, "task": "HumanoidStandup-v5", "n_envs": 4096, "steps": 300}

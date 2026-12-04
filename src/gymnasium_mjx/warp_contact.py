@@ -26,9 +26,10 @@ import warnings
 import mujoco
 
 #: MuJoCo releases (major, minor) on which MuJoCo Warp's plane_capsule was
-#: read and the patched one checked against C MuJoCo (Ant's one-step tests
-#: on an L40S). mj_version() is 1,000,000 x major + 1,000 x minor + patch.
-CHECKED_RELEASES = ((3, 14), (3, 15))
+#: read and the patched one checked against C MuJoCo (Ant's one-step tests:
+#: 3.14 and 3.15 on an L40S, 4.0 on bob's L40S). mj_version() is
+#: 1,000,000 x major + 1,000 x minor + patch.
+CHECKED_RELEASES = ((3, 14), (3, 15), (4, 0))
 
 _patched = False
 
@@ -44,7 +45,7 @@ def patch_warp_plane_capsule() -> bool:
     if (version // 1_000_000, version // 1_000 % 1_000) not in CHECKED_RELEASES:
         warnings.warn(
             f"gymnasium-mjx's capsule-on-plane fix for MuJoCo Warp is off: it"
-            f" was checked on MuJoCo 3.14 and 3.15, not {mujoco.__version__}.",
+            f" was checked on MuJoCo 3.14, 3.15 and 4.0, not {mujoco.__version__}.",
             stacklevel=3,
         )
         return False
@@ -95,4 +96,61 @@ def patch_warp_plane_capsule() -> bool:
 
     collision_primitive.plane_capsule = plane_capsule
     _patched = True
+    return True
+
+
+#: MuJoCo releases on which MuJoCo Warp's routing of a capsule on a cylinder
+#: was read and the replacement checked against C MuJoCo (L40S).
+CAPSULE_CYLINDER_CHECKED_RELEASES = ((3, 15),)
+#: MuJoCo releases whose bundled MuJoCo Warp already gives C's contacts for
+#: the pair: C 4 replaced the tilted search by clipping an edge against a
+#: face, which Warp's convex collider does too (checked against C 4.0.1).
+CAPSULE_CYLINDER_NATIVE_RELEASES = ((4, 0),)
+
+_capsule_cylinder_patched = False
+
+
+def patch_warp_capsule_cylinder() -> bool:
+    """Gives MuJoCo Warp C MuJoCo's contacts for a capsule on a cylinder
+    (Pusher's gripper on its object), as contact.py does for MJX.
+
+    C MuJoCo collides the pair with its convex collider: the penetration,
+    then, with a positive margin, up to four more contacts found by tilting
+    both geoms by 1e-3 rad. MuJoCo Warp's convex collider finds the same
+    first contact but no others for a pair with a capsule ("At most 1
+    contact will be generated for these pairs", its put_model warns), and
+    one Pusher step then moved the object by up to 1e-3, about half of what
+    it moved. This routes the pair to Warp's primitive colliders, adding one
+    that follows C (warp_capsule_cylinder), before Warp builds its kernels.
+    Returns whether Warp gives C's contacts: True, unpatched, on the
+    releases whose Warp already does (MuJoCo 4.0); False, with a warning, on
+    an unchecked MuJoCo version."""
+    global _capsule_cylinder_patched
+    if _capsule_cylinder_patched:
+        return True
+    version = mujoco.mj_version()
+    release = (version // 1_000_000, version // 1_000 % 1_000)
+    if release in CAPSULE_CYLINDER_NATIVE_RELEASES:
+        return True
+    if release not in CAPSULE_CYLINDER_CHECKED_RELEASES:
+        warnings.warn(
+            "gymnasium-mjx's capsule-on-cylinder fix for MuJoCo Warp is off: it"
+            f" was checked on MuJoCo 3.15 and is not needed on 4.0, not"
+            f" {mujoco.__version__}.",
+            stacklevel=3,
+        )
+        return False
+
+    from mujoco.mjx.third_party.mujoco_warp._src import (
+        collision_driver,
+        collision_primitive,
+    )
+    from mujoco.mjx.third_party.mujoco_warp._src.types import CollisionType, GeomType
+
+    from gymnasium_mjx.warp_capsule_cylinder import capsule_cylinder_wrapper
+
+    pair = (GeomType.CAPSULE, GeomType.CYLINDER)
+    collision_primitive._PRIMITIVE_COLLISIONS[pair] = capsule_cylinder_wrapper
+    collision_driver.MJ_COLLISION_TABLE[pair] = CollisionType.PRIMITIVE
+    _capsule_cylinder_patched = True
     return True

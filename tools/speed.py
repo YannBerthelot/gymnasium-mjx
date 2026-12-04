@@ -4,12 +4,13 @@ Both sides take uniform random actions within the control range and reset an
 environment when it terminates or reaches the time limit, as training does.
 Gymnasium runs its vector environments ("sync": one process; "async": one
 process per environment). gymnasium-mjx runs a jitted scan of a vmapped step
-on the default JAX device; an ended environment takes a reset drawn at the
+on the default JAX device, on MJX's JAX physics ("mjx") or on MuJoCo Warp
+("warp", an NVIDIA GPU); an ended environment takes a reset drawn at the
 start, so a step costs the same whether or not an episode ended. Compilation
 is timed apart and left out of the rate. Each row is one JSON line.
 
     python tools/speed.py --task Hopper-v5 Humanoid-v5 --envs 1 64 4096 \
-        --side mjx --out speed.jsonl
+        --side mjx warp --out speed.jsonl
 """
 
 import argparse
@@ -33,8 +34,11 @@ def device_name() -> str:
     return device.device_kind
 
 
-def mjx_rate(task_id: str, n_envs: int, steps: int) -> dict:
-    task = make(task_id)
+PHYSICS = {"mjx": "jax", "warp": "warp"}
+
+
+def mjx_rate(task_id: str, n_envs: int, steps: int, side: str = "mjx") -> dict:
+    task = make(task_id, physics=PHYSICS[side])
     low, high = (jnp.asarray(bound) for bound in task.mj_model.actuator_ctrlrange.T)
     keys = jax.random.split(jax.random.key(0), n_envs)
     fresh = jax.vmap(task.reset)(keys)
@@ -49,6 +53,8 @@ def mjx_rate(task_id: str, n_envs: int, steps: int) -> dict:
         ended = (states.done > 0) | (elapsed >= task.episode_length)
 
         def pick(new, old):
+            if new.ndim == 0 or new.shape[0] != n_envs:
+                return old  # a leaf the step does not batch (Warp's scratch)
             mask = ended.reshape(ended.shape + (1,) * (new.ndim - 1))
             return jnp.where(mask, new, old)
 
@@ -68,7 +74,7 @@ def mjx_rate(task_id: str, n_envs: int, steps: int) -> dict:
     jax.block_until_ready(compiled(fresh, jax.random.key(2)))
     seconds = time.perf_counter() - start
     return {
-        "side": "gymnasium-mjx",
+        "side": f"gymnasium-mjx ({side})",
         "device": device_name(),
         "compile_seconds": round(compile_seconds, 1),
         "steps_per_second": n_envs * steps / seconds,
@@ -101,7 +107,7 @@ def main() -> None:
     parser.add_argument("--envs", type=int, nargs="+", default=[1, 16, 256, 4096])
     parser.add_argument("--steps", type=int, default=1000, help="steps per environment")
     parser.add_argument(
-        "--side", choices=("mjx", *GYMNASIUM_MODES), nargs="+", default=["mjx"]
+        "--side", choices=(*PHYSICS, *GYMNASIUM_MODES), nargs="+", default=["mjx"]
     )
     parser.add_argument("--out", default="speed.jsonl")
     arguments = parser.parse_args()
@@ -109,8 +115,8 @@ def main() -> None:
         for task_id in arguments.task:
             for side in arguments.side:
                 for n_envs in arguments.envs:
-                    if side == "mjx":
-                        row = mjx_rate(task_id, n_envs, arguments.steps)
+                    if side in PHYSICS:
+                        row = mjx_rate(task_id, n_envs, arguments.steps, side)
                     else:
                         row = gymnasium_rate(task_id, n_envs, arguments.steps, side)
                     row.update(task=task_id, n_envs=n_envs, steps=arguments.steps)

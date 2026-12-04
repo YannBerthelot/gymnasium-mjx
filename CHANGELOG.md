@@ -1,5 +1,59 @@
 # Changelog
 
+## Unreleased
+
+Upgrade notes: Pusher's results change. Its gripper (capsules) touched the
+object (a cylinder) through MJX's contacts, which were not C MuJoCo's: one
+step moved the object by up to 1.6 mm more or less than Gymnasium did, and
+SAC learned Pusher 5% worse on MJX and 9% worse on MuJoCo Warp than on
+Gymnasium. Re-run Pusher results made with an earlier version.
+
+- Pusher on MJX: C MuJoCo's contacts for a capsule on a cylinder, in place
+  of MJX's (`gymnasium_mjx/contact.py`), as for the capsule pairs before.
+  One step from a state where the gripper touches the object now gives
+  Gymnasium's values within 1.2e-9 (Gymnasium's convex solver run to
+  convergence); it differed by up to 1.6e-3.
+- Pusher on MuJoCo Warp: the same contacts, from a Warp collider
+  (`gymnasium_mjx/warp_capsule_cylinder.py`) that the pair is routed to on
+  MuJoCo 3.15. Warp kept only the first of C's contacts, and one step
+  differed by up to 1e-3.
+- MuJoCo 4.0.1 is supported beside 3.7 to 3.15 (`mujoco` and `mujoco-mjx`
+  `>=3.7,!=3.16.*,!=3.17.*,!=4.0.0,<4.1`; the lock stays on 3.15). C
+  MuJoCo 4 changed its contacts for a capsule on a cylinder: one, or two
+  when the capsule lies within about 5 degrees of a cap's plane (its line
+  clipped to the cap), where C 3 found up to five by tilting both geoms.
+  `contact.py` follows the installed version's rule: on 4.0.1 it matches C
+  on 300 random and 100 capsule-on-cap poses (depth and point 2e-7, normal
+  1e-5, at C's tightest solver). MuJoCo Warp 4.0.1 already clips as C 4
+  does, so `patch_warp_capsule_cylinder` leaves it as it is there.
+
+  Upgrade notes for MuJoCo 4: Pusher's results differ between MuJoCo 3 and
+  4, because C MuJoCo itself changed the gripper's contacts with the
+  object. From the same 30 touching states, one Gymnasium step on C 4.0.1
+  moves the object by up to 1.2 mm differently than on C 3.15 (0.13 mm in
+  the median), and the gripper keeps 1 or 2 contacts where it had 1 to 6.
+  Compare Pusher results only within one MuJoCo major version.
+- Tests: Ant's float32 one-step check allows its contact forces 1e-5 of the
+  step's largest constraint force on top of 1e-3 (owner-approved). On
+  MuJoCo 4.0.1 one step reaches joint limits at 784 N beside a 5.3 N foot
+  contact, and float32 rounding leaves 2.5e-3 on an observed torque;
+  float64 matches C there to 1e-14.
+- `set_state` sizes MJX's contacts under the package's colliders, so a
+  collider giving more contacts than MJX's keeps them all.
+- README: speed figure and table (Gymnasium on CPU against MJX and MuJoCo
+  Warp on a GPU), and a summary of the checks against Gymnasium.
+- On MuJoCo Warp, the contact buffer holds 4,096 environments of 48
+  contacts (196,608), up from 1,024 (49,152): HumanoidStandup, about 20
+  contacts an environment, stopped with an error at 4,096. The
+  convex-collision scratch stays sized for 1,024 environments.
+- On MuJoCo Warp, a step that runs out of convex-collision (GJK/EPA)
+  scratch now stops with an error, as a contact or constraint overflow
+  does. MuJoCo Warp skipped those collisions and only set a flag that
+  nothing read. 4,096 Pusher environments, the task with convex pairs,
+  stay within room over 200 random steps.
+- `tools/speed.py --side warp` times MuJoCo Warp; `tools/plot_speed.py`
+  draws the speed figure.
+
 ## 0.3.0
 
 Upgrade notes: `PlaygroundTask` now maps its actions, so results through it

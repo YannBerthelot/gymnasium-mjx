@@ -1339,8 +1339,8 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "jax", specifier = ">=0.5" },
-    { name = "mujoco", specifier = ">=3.7,<3.16" },
-    { name = "mujoco-mjx", specifier = ">=3.7,<3.16" },
+    { name = "mujoco", specifier = ">=3.7,!=3.16.*,!=3.17.*,!=4.0.0,<4.1" },
+    { name = "mujoco-mjx", specifier = ">=3.7,!=3.16.*,!=3.17.*,!=4.0.0,<4.1" },
     { name = "mujoco-mjx", extras = ["warp"], marker = "extra == 'playground'" },
     { name = "mujoco-mjx", extras = ["warp"], marker = "extra == 'warp'" },
     { name = "playground", marker = "extra == 'playground'", specifier = ">=0.2.0,<1" },

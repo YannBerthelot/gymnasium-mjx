@@ -8,9 +8,18 @@ Gymnasium itself, on MuJoCo's C library, is the reference.
   1.4e-4 in float32 (tolerance 1e-3; the contact solver stops earlier;
   Humanoid's forces of thousands differ by up to 9e-4 of their size).
   Humanoid and HumanoidStandup are compared with Gymnasium switched to
-  Newton's solver, as they run here.
+  Newton's solver, as they run here. On MuJoCo Warp (float32 only), the
+  same check and the reset check below pass on all eleven tasks (NVIDIA
+  L40S, MuJoCo 3.15, warp-lang 1.17).
 - **Contacts** (`tests/`). On random poses, each pair of geometries the
-  tasks put in contact gives C MuJoCo's contacts to 1e-12.
+  tasks put in contact gives C MuJoCo's contacts to 1e-12; Pusher's
+  capsule on a cylinder, which C finds with an iterative solver, to that
+  solver's convergence (depth 1e-10, point 2e-7, normal 1e-5).
+- **Pushing** (`tests/`). The states above come from random actions, which
+  almost never bring Pusher's gripper to its object. From 10 states where
+  it touches the object, one step gives Gymnasium's observation and reward
+  within 1e-8 (largest gap 1.2e-9), against Gymnasium with its solvers run
+  to convergence.
 - **Whole episodes without contacts** (`tests/`). The four contact-free
   tasks follow Gymnasium's trajectory for 40 steps within 1e-9 in float64.
   With contacts, gaps of 1e-15 grow along a trajectory, as between any two
@@ -57,9 +66,18 @@ its output.
 
 Environment steps per second under uniform random actions, resetting ended
 episodes, compilation excluded (`tools/speed.py`). Gymnasium runs its vector
-environments on CPU; gymnasium-mjx runs a jitted, vmapped step.
+environments on CPU, in one process ("sync") or one per environment
+("async"); gymnasium-mjx runs a jitted scan of a vmapped step, on MJX's JAX
+physics ("mjx") or on MuJoCo Warp ("warp"). The README's figure keeps
+Gymnasium's faster mode at each size; `tools/plot_speed.py` draws it and the
+table from the rows.
 
-MJX pays off with many environments on a GPU. With one or a few
+Each rate is one timed run of 300 steps per environment after a warm-up
+run. The Gymnasium side ran on a host shared with other jobs (load about 75
+of 192 cores), so its async rates are a floor; even at several times these,
+MuJoCo Warp stays ahead from a thousand environments.
+
+MJX and MuJoCo Warp pay off with many environments on a GPU. With one or a few
 environments on a CPU, C MuJoCo is faster. Each task compiles once per batch
 size, which takes from seconds to minutes.
 
@@ -68,7 +86,8 @@ size, which takes from seconds to minutes.
 ```bash
 uv run python tools/drift.py --episodes 10 --dtype float32
 uv run python tools/same_policy.py --weights sac-Hopper-v3.npz --task Hopper-v5
-uv run python tools/speed.py --task Hopper-v5 --envs 1 256 4096 --side mjx sync async
+uv run python tools/speed.py --task Hopper-v5 --envs 1 256 4096 --side warp mjx sync async
+uv run --with matplotlib python tools/plot_speed.py speed.jsonl docs/
 ```
 
 Both need Gymnasium (`pip install "gymnasium[mujoco]"`). `same_policy.py`
