@@ -63,7 +63,11 @@ def gymnasium_steps(task_id, n_steps, solve_to_convergence=False):
         ]
         action = random.uniform(reference.action_space.low, reference.action_space.high)
         observation, reward, terminated, _, _ = reference.step(action)
-        rows.append((start, action, observation, reward, terminated))
+        # The largest constraint force of the step's last physics substep,
+        # where the observed contact forces come from.
+        forces = reference.data.efc_force[: reference.data.nefc]
+        largest = float(np.abs(forces).max()) if forces.size else 0.0
+        rows.append((start, action, observation, reward, terminated, largest))
         if terminated:
             reference.reset(seed=episode)
     return rows
@@ -99,6 +103,17 @@ FLOAT32_CONTACT_FORCES = {
     "HumanoidStandup-v5": slice(270, 348),
 }
 FLOAT32_CONTACT_FORCE_SCALE = 3e-4
+# Ant's observation clips its contact forces to [-1, 1], so the largest one
+# observed says nothing of the forces the solver balanced. The scale is then
+# the step's largest constraint force (C's efc_force). On MuJoCo 4.0.1, one
+# step has joint limits at 784 N beside a foot contact of 5.3 N: float32
+# leaves 3.3e-2 on that contact (4.2e-5 of 784), 2.5e-3 on its observed
+# torque. MJX float64 matches C there to 1e-14 and 10x the solver iterations
+# leaves the float32 value unchanged: float32 rounding. Measured gaps stay
+# under 3.2e-6 of the largest constraint force; 1e-5 of it is allowed on
+# top. Entries: cfrc_ext[1:], the last 78 of 105.
+FLOAT32_CONSTRAINT_FORCES = {"Ant-v5": slice(27, 105)}
+FLOAT32_CONSTRAINT_FORCE_SCALE = 1e-5
 
 
 def warp_runs_here() -> bool:
@@ -141,7 +156,7 @@ def test_one_step_from_gymnasiums_states_gives_gymnasiums_values(
             data = task.set_state(qpos, qvel).replace(xpos=xpos, xipos=xipos)
             return task.step(template.replace(data=data), action)
 
-        for start, action, observation, reward, terminated in rows:
+        for start, action, observation, reward, terminated, largest in rows:
             state = one_step([jnp.asarray(value) for value in start], action)
             ours = np.asarray(state.obs)
             forces = FLOAT32_CONTACT_FORCES.get(task_id) if dtype == "float32" else None
@@ -149,8 +164,18 @@ def test_one_step_from_gymnasiums_states_gives_gymnasiums_values(
                 forces = slice(0, 0)
             others = np.ones(observation.shape, bool)
             others[forces] = False
+            balanced = np.zeros(observation.shape, bool)
+            if dtype == "float32" and task_id in FLOAT32_CONSTRAINT_FORCES:
+                balanced[FLOAT32_CONSTRAINT_FORCES[task_id]] = True
+            others &= ~balanced
             np.testing.assert_allclose(
                 ours[others], observation[others], rtol=relative, atol=tolerance
+            )
+            np.testing.assert_allclose(
+                ours[balanced],
+                observation[balanced],
+                rtol=relative,
+                atol=tolerance + FLOAT32_CONSTRAINT_FORCE_SCALE * largest,
             )
             if observation[forces].size:
                 largest_force = np.abs(observation[forces]).max()

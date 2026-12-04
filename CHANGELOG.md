@@ -33,6 +33,11 @@ Gymnasium. Re-run Pusher results made with an earlier version.
   moves the object by up to 1.2 mm differently than on C 3.15 (0.13 mm in
   the median), and the gripper keeps 1 or 2 contacts where it had 1 to 6.
   Compare Pusher results only within one MuJoCo major version.
+- Tests: Ant's float32 one-step check allows its contact forces 1e-5 of the
+  step's largest constraint force on top of 1e-3 (owner-approved). On
+  MuJoCo 4.0.1 one step reaches joint limits at 784 N beside a 5.3 N foot
+  contact, and float32 rounding leaves 2.5e-3 on an observed torque;
+  float64 matches C there to 1e-14.
 - `set_state` sizes MJX's contacts under the package's colliders, so a
   collider giving more contacts than MJX's keeps them all.
 - README: speed figure and table (Gymnasium on CPU against MJX and MuJoCo
