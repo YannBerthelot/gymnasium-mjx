@@ -1,6 +1,6 @@
 """C MuJoCo's contacts for the capsule pairs, for MJX.
 
-MJX (3.7 to 3.15) departs from C MuJoCo in four of the contact pairs
+MJX (3.7 to 3.15, and 4.0.1) departs from C MuJoCo in four of the contact pairs
 Gymnasium's models use; measured on random poses, every other pair they use
 agrees to 1e-15:
 
@@ -22,6 +22,9 @@ agrees to 1e-15:
   Their contacts differed by up to 0.4 in the normal and one Pusher step
   moved the object by up to 1.6 mm, about half of what it moved. The
   collider here follows C for a positive margin, as Pusher's (0.002 a geom).
+  C MuJoCo 4 replaced the tilted search by clipping (mjc_multicontact): one
+  contact, or two when the capsule lies within mjEDGE_TOL of a cap's plane.
+  The collider follows the installed version's rule.
 
 This is a deliberate workaround on MJX internals: it swaps these entries of
 MJX's collider table while a task traces MJX's forward or step, so other
@@ -29,7 +32,7 @@ users of MJX in the process are untouched. Remove it once MJX follows C.
 """
 
 import contextlib
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 import jax
 import jax.numpy as jnp
@@ -345,9 +348,7 @@ def _clip(segment, cap, outward):
         valid = index < count
         denominator = p_side - q_side
         t = p_side / jnp.where(denominator != 0, denominator, 1.0)
-        crossing = (
-            valid & (p_in != q_in) & (denominator != 0) & (t >= 0) & (t <= 1)
-        )
+        crossing = valid & (p_in != q_in) & (denominator != 0) & (t >= 0) & (t <= 1)
         cut = p + t[:, None] * (q - p)
         candidates = jnp.stack([cut, q], axis=1).reshape(-1, 3)
         keep = jnp.stack([crossing, valid & q_in], axis=1).reshape(-1)
@@ -404,9 +405,9 @@ def _capsule_cylinder_clipped(capsule, cylinder, margin, _):
 
     heights = (chosen - cap[0]) @ outward
     on_cap = chosen - heights[:, None] * outward
-    clipped_pos = cylinder.pos + (
-        world @ ((chosen + on_cap + half_margin * outward) / 2).T
-    ).T
+    clipped_pos = (
+        cylinder.pos + (world @ ((chosen + on_cap + half_margin * outward) / 2).T).T
+    )
     clipped_dist = heights + half_margin
 
     clips = (
@@ -448,12 +449,14 @@ def capsule_cylinder(m, d, _, geom: jax.Array) -> Collision:
     distinct = TILT * jnp.minimum(
         m.geom_rbound[capsule_geom], m.geom_rbound[cylinder_geom]
     )
-    pair = _capsule_cylinder_clipped if CLIPS else _capsule_cylinder
+    pair: Callable[..., Collision] = (
+        _capsule_cylinder_clipped if CLIPS else _capsule_cylinder
+    )
     collision = jax.vmap(pair)(*infos, margin, distinct)
     return jax.tree_util.tree_map(jnp.concatenate, collision)
 
 
-capsule_cylinder.ncon = CAPSULE_CYLINDER_NCON
+capsule_cylinder.ncon = CAPSULE_CYLINDER_NCON  # type: ignore[attr-defined]
 
 
 C_COLLIDERS = {

@@ -132,7 +132,9 @@ def capsule_on_cap_poses(count):
             np.sin(yaw) * np.cos(roll),
         ]
         poses.append(
-            np.array([*random.uniform(-0.09, 0.09, 2), height, *quat, 0, 0, 0, 1, 0, 0, 0])
+            np.array(
+                [*random.uniform(-0.09, 0.09, 2), height, *quat, 0, 0, 0, 1, 0, 0, 0]
+            )
         )
     return poses
 

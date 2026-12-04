@@ -26,8 +26,9 @@ import warnings
 import mujoco
 
 #: MuJoCo releases (major, minor) on which MuJoCo Warp's plane_capsule was
-#: read and the patched one checked against C MuJoCo (Ant's one-step tests
-#: on an L40S; 4.0 on bob's GPU). mj_version() is 1,000,000 x major + 1,000 x minor + patch.
+#: read and the patched one checked against C MuJoCo (Ant's one-step tests:
+#: 3.14 and 3.15 on an L40S, 4.0 on bob's L40S). mj_version() is
+#: 1,000,000 x major + 1,000 x minor + patch.
 CHECKED_RELEASES = ((3, 14), (3, 15), (4, 0))
 
 _patched = False
