@@ -94,8 +94,9 @@ pip install "gymnasium-mjx[playground]"   # and the mujoco_playground adapter
 pip install "gymnasium-mjx[warp]"         # and MuJoCo Warp, on an NVIDIA GPU
 ```
 
-Python 3.12 or newer, MuJoCo 3.7 to 3.15 (3.14 or newer for Ant and the
-Humanoids on MuJoCo Warp).
+Python 3.12 or newer, MuJoCo 3.7 to 3.15 or 4.0.1 (3.14 or newer for Ant
+and the Humanoids on MuJoCo Warp). Pusher's contacts differ between C MuJoCo
+3 and 4, so compare its results within one major version.
 
 ## Use it as Gymnasium
 

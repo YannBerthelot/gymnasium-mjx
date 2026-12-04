@@ -27,8 +27,8 @@ import mujoco
 
 #: MuJoCo releases (major, minor) on which MuJoCo Warp's plane_capsule was
 #: read and the patched one checked against C MuJoCo (Ant's one-step tests
-#: on an L40S). mj_version() is 1,000,000 x major + 1,000 x minor + patch.
-CHECKED_RELEASES = ((3, 14), (3, 15))
+#: on an L40S; 4.0 on bob's GPU). mj_version() is 1,000,000 x major + 1,000 x minor + patch.
+CHECKED_RELEASES = ((3, 14), (3, 15), (4, 0))
 
 _patched = False
 
@@ -44,7 +44,7 @@ def patch_warp_plane_capsule() -> bool:
     if (version // 1_000_000, version // 1_000 % 1_000) not in CHECKED_RELEASES:
         warnings.warn(
             f"gymnasium-mjx's capsule-on-plane fix for MuJoCo Warp is off: it"
-            f" was checked on MuJoCo 3.14 and 3.15, not {mujoco.__version__}.",
+            f" was checked on MuJoCo 3.14, 3.15 and 4.0, not {mujoco.__version__}.",
             stacklevel=3,
         )
         return False

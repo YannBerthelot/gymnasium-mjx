@@ -17,6 +17,22 @@ Gymnasium. Re-run Pusher results made with an earlier version.
   (`gymnasium_mjx/warp_capsule_cylinder.py`) that the pair is routed to on
   MuJoCo 3.15. Warp kept only the first of C's contacts, and one step
   differed by up to 1e-3.
+- MuJoCo 4.0.1 is supported beside 3.7 to 3.15 (`mujoco` and `mujoco-mjx`
+  `>=3.7,!=3.16.*,!=3.17.*,!=4.0.0,<4.1`; the lock stays on 3.15). C
+  MuJoCo 4 changed its contacts for a capsule on a cylinder: one, or two
+  when the capsule lies within about 5 degrees of a cap's plane (its line
+  clipped to the cap), where C 3 found up to five by tilting both geoms.
+  `contact.py` follows the installed version's rule: on 4.0.1 it matches C
+  on 300 random and 100 capsule-on-cap poses (depth and point 2e-7, normal
+  1e-5, at C's tightest solver). MuJoCo Warp 4.0.1 already clips as C 4
+  does, so `patch_warp_capsule_cylinder` leaves it as it is there.
+
+  Upgrade notes for MuJoCo 4: Pusher's results differ between MuJoCo 3 and
+  4, because C MuJoCo itself changed the gripper's contacts with the
+  object. From the same 30 touching states, one Gymnasium step on C 4.0.1
+  moves the object by up to 1.2 mm differently than on C 3.15 (0.13 mm in
+  the median), and the gripper keeps 1 or 2 contacts where it had 1 to 6.
+  Compare Pusher results only within one MuJoCo major version.
 - `set_state` sizes MJX's contacts under the package's colliders, so a
   collider giving more contacts than MJX's keeps them all.
 - README: speed figure and table (Gymnasium on CPU against MJX and MuJoCo

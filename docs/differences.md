@@ -5,11 +5,14 @@ line by line. These are the places where results still differ, and why.
 
 ## MuJoCo versions
 
-Python 3.12 or newer, MuJoCo 3.7 to 3.15. The range is deliberate: the aim
-is Gymnasium's tasks as its results were produced, so the package takes the
-MuJoCo versions on which MJX and C MuJoCo agree. MuJoCo 3.16 rewrote C's
-capsule-capsule contact, which gymnasium-mjx matches up to 3.15; newer
-versions come in once they are checked. From 3.11, C's solver stops earlier
+Python 3.12 or newer, MuJoCo 3.7 to 3.15, or 4.0.1. The range is
+deliberate: the aim is Gymnasium's tasks as its results were produced, so
+the package takes the MuJoCo versions on which MJX and C MuJoCo agree.
+MuJoCo 3.16 rewrote C's capsule-capsule contact, which gymnasium-mjx matches
+up to 3.15 and again on 4.0.1; 3.16, 3.17 and 4.0.0 are left out as
+unchecked, and newer versions come in once they are checked. C MuJoCo 4
+changed its contacts for a capsule on a cylinder (below), so Pusher's
+results differ between MuJoCo 3 and 4. From 3.11, C's solver stops earlier
 (see below).
 
 ## Random draws
@@ -45,7 +48,14 @@ these tasks meet.
   leaves its own contacts approximate: Gymnasium's Pusher at that default
   and at 1e-15 differ by up to 5.6e-4 in a step, and on 12% of touching
   random poses C at the two tolerances finds a different number of
-  contacts. The capsule fixes are
+  contacts. MuJoCo 4 changed C's rule for this pair: one contact, or two
+  when the capsule lies within about 5 degrees of a cap's plane (the
+  capsule's line clipped to the cap, a 16-gon). On MuJoCo 4 the package
+  follows that rule, matching C 4.0.1 on 300 random and 100 capsule-on-cap
+  poses (depth and point 2e-7, normal 1e-5); with the capsule level on a
+  cap the depth is the same along it and C's contact point is wherever its
+  solver stops, but a level capsule is clipped to two contacts unless its
+  line misses the cap. The capsule fixes are
   proposed to MJX itself
   ([google-deepmind/mujoco#3863](https://github.com/google-deepmind/mujoco/pull/3863);
   the plane-capsule part also in
@@ -94,10 +104,10 @@ physics, which needs a recent NVIDIA GPU and `warp-lang`.
   matches C's contacts to float32 (point 4e-6, normal 5e-6), and a pushing
   step stays within 2e-4 of Gymnasium's (NVIDIA L40S). On 2,003 touching
   random poses its contact count differs from C's on 0.1% (29% unpatched).
-  On another version it warns and leaves Warp as it is. MuJoCo 4 changed
-  C's rule for this pair (one or two contacts, found by clipping faces), and
-  MuJoCo Warp's main branch matches it on every one of those poses; the
-  package targets MuJoCo 3, so the workaround stays until it moves to 4.
+  On MuJoCo 4.0 the workaround is off and not needed: C 4 changed its rule
+  for this pair (one or two contacts, found by clipping faces), and MuJoCo
+  Warp clips as C 4 does. On any other version it warns and leaves Warp as
+  it is.
 - **Room for contacts.** Warp keeps one contact buffer for every
   environment stepped at once. It holds 196,608 contacts, 48 for each of
   4,096 environments; HumanoidStandup, lying on the floor, uses about 20 an
