@@ -1,5 +1,38 @@
 # Changelog
 
+## Unreleased
+
+Upgrade notes: Pusher's results change. Its gripper (capsules) touched the
+object (a cylinder) through MJX's contacts, which were not C MuJoCo's: one
+step moved the object by up to 1.6 mm more or less than Gymnasium did, and
+SAC learned Pusher 5% worse on MJX and 9% worse on MuJoCo Warp than on
+Gymnasium. Re-run Pusher results made with an earlier version.
+
+- Pusher on MJX: C MuJoCo's contacts for a capsule on a cylinder, in place
+  of MJX's (`gymnasium_mjx/contact.py`), as for the capsule pairs before.
+  One step from a state where the gripper touches the object now gives
+  Gymnasium's values within 1.2e-9 (Gymnasium's convex solver run to
+  convergence); it differed by up to 1.6e-3.
+- Pusher on MuJoCo Warp: the same contacts, from a Warp collider
+  (`gymnasium_mjx/warp_capsule_cylinder.py`) that the pair is routed to on
+  MuJoCo 3.15. Warp kept only the first of C's contacts, and one step
+  differed by up to 1e-3.
+- `set_state` sizes MJX's contacts under the package's colliders, so a
+  collider giving more contacts than MJX's keeps them all.
+- README: speed figure and table (Gymnasium on CPU against MJX and MuJoCo
+  Warp on a GPU), and a summary of the checks against Gymnasium.
+- On MuJoCo Warp, the contact buffer holds 4,096 environments of 48
+  contacts (196,608), up from 1,024 (49,152): HumanoidStandup, about 20
+  contacts an environment, stopped with an error at 4,096. The
+  convex-collision scratch stays sized for 1,024 environments.
+- On MuJoCo Warp, a step that runs out of convex-collision (GJK/EPA)
+  scratch now stops with an error, as a contact or constraint overflow
+  does. MuJoCo Warp skipped those collisions and only set a flag that
+  nothing read. 4,096 Pusher environments, the task with convex pairs,
+  stay within room over 200 random steps.
+- `tools/speed.py --side warp` times MuJoCo Warp; `tools/plot_speed.py`
+  draws the speed figure.
+
 ## 0.3.0
 
 Upgrade notes: `PlaygroundTask` now maps its actions, so results through it

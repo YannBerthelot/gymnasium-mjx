@@ -13,7 +13,10 @@ import numpy as np
 from mujoco import mjx
 
 from gymnasium_mjx.contact import c_contacts
-from gymnasium_mjx.warp_contact import patch_warp_plane_capsule
+from gymnasium_mjx.warp_contact import (
+    patch_warp_capsule_cylinder,
+    patch_warp_plane_capsule,
+)
 
 ASSETS = Path(__file__).parent / "assets"
 
@@ -26,10 +29,15 @@ NAMED_TAG_BIT = 0x80000000
 #: it, MuJoCo Warp's default for these models is 48 contacts in all: 47
 #: Hopper worlds overflowed it, and MuJoCo Warp then drops contacts silently.
 #: Room for WARP_WORLDS worlds of 48 contacts each (MuJoCo Warp's default for
-#: one world), near the 50,000 Playground gives its locomotion tasks. The JAX
-#: physics ignores it.
-WARP_WORLDS = 1024
+#: one world). 4,096 worlds: HumanoidStandup lies on the floor with about 20
+#: contacts a world, and 4,096 of them needed 82,153 slots, past the 49,152
+#: of 1,024 worlds. The JAX physics ignores it.
+WARP_WORLDS = 4096
 WARP_CONTACTS = 48 * WARP_WORLDS
+#: The worlds that the convex-collision (GJK/EPA) scratch has room for, kept
+#: at 1,024: each physics call allocates scratch for every slot (see
+#: warp_convex_room), and it grows with this, not with the contact buffer.
+WARP_CONVEX_WORLDS = 1024
 
 
 def derive_key(key: jax.Array, name: str) -> jax.Array:
@@ -40,18 +48,35 @@ def derive_key(key: jax.Array, name: str) -> jax.Array:
     return jax.random.fold_in(key, zlib.crc32(name.encode()) | NAMED_TAG_BIT)
 
 
+#: MuJoCo Warp's per-world overflow flag for its convex-collision scratch
+#: (mujoco_warp's OverflowType.CCD): a convex collision past the scratch is
+#: skipped, and this bit is all that records it.
+WARP_CONVEX_OVERFLOW = 1 << 4
+
+
 def stop_if_overflowed(
-    contacts: jax.Array, contact_room: jax.Array, rows: jax.Array, row_room: jax.Array
+    contacts: jax.Array,
+    contact_room: jax.Array,
+    rows: jax.Array,
+    row_room: jax.Array,
+    flags: jax.Array | None = None,
 ) -> None:
     """Raises, when the jitted program runs, if a step needed more contact
-    slots than the buffer every world shares, or a world more constraint rows
-    than it has room for. Works under vmap and jit."""
-    overflowed = (jnp.max(contacts) > jnp.min(contact_room)) | (
-        jnp.max(rows) > jnp.min(row_room)
+    slots than the buffer every world shares, a world more constraint rows
+    than it has room for, or (flags, MuJoCo Warp's overflow bits) more
+    convex-collision scratch than there is. Works under vmap and jit."""
+    if flags is None:
+        flags = jnp.zeros((), jnp.int32)
+    overflowed = (
+        (jnp.max(contacts) > jnp.min(contact_room))
+        | (jnp.max(rows) > jnp.min(row_room))
+        | jnp.any(flags & WARP_CONVEX_OVERFLOW)
     )
 
     def report(pending: jax.Array) -> jax.Array:
-        jax.debug.callback(raise_overflow, contacts, contact_room, rows, row_room)
+        jax.debug.callback(
+            raise_overflow, contacts, contact_room, rows, row_room, flags
+        )
         return jnp.zeros_like(pending)
 
     # A host callback on every step cost Ajax's SAC 38% of its speed and PPO
@@ -60,7 +85,7 @@ def stop_if_overflowed(
     jax.lax.while_loop(lambda pending: pending, report, overflowed)
 
 
-def raise_overflow(contacts, contact_room, rows, row_room) -> None:
+def raise_overflow(contacts, contact_room, rows, row_room, flags) -> None:
     # Under vmap, the callback runs once per world: only a world that ran
     # out of room raises, with its own counts.
     if np.max(contacts) > np.min(contact_room):
@@ -75,6 +100,12 @@ def raise_overflow(contacts, contact_room, rows, row_room) -> None:
             f"MuJoCo Warp dropped constraints: a world needed {np.max(rows)}"
             f" constraint rows and has room for {np.min(row_room)}. Use"
             " physics='jax'."
+        )
+    if np.any(np.asarray(flags) & WARP_CONVEX_OVERFLOW):
+        raise ValueError(
+            "MuJoCo Warp dropped convex collisions: a step needed more"
+            " convex-collision scratch than the task has room for. Step fewer"
+            " environments at once, or use physics='jax'."
         )
 
 
@@ -134,6 +165,7 @@ class GymnasiumTask:
                 " or use physics='jax'."
             )
         if physics == "warp":
+            patch_warp_capsule_cylinder()
             fixed = patch_warp_plane_capsule()
             if self.steep_capsules_on_plane and not fixed:
                 raise ValueError(
@@ -189,13 +221,14 @@ class GymnasiumTask:
 
     def set_state(self, qpos: jax.Array, qvel: jax.Array) -> mjx.Data:
         """Gymnasium's set_state: the state, then mj_forward."""
-        data = mjx.make_data(
-            self.mj_model,
-            impl=self.physics,
-            naconmax=WARP_CONTACTS,
-            naccdmax=self.warp_convex_room(),
-        )
+        # Under c_contacts, as MJX sizes the contacts from its colliders.
         with c_contacts():
+            data = mjx.make_data(
+                self.mj_model,
+                impl=self.physics,
+                naconmax=WARP_CONTACTS,
+                naccdmax=self.warp_convex_room(),
+            )
             data = mjx.forward(self.forward_model, data.replace(qpos=qpos, qvel=qvel))
         self.check_warp_room(data)
         # MJX's forward writes free joints' quaternions back normalised; C
@@ -206,7 +239,7 @@ class GymnasiumTask:
     def warp_convex_room(self) -> int | None:
         """Slots in MuJoCo Warp's buffer for convex (GJK/EPA) collisions,
         which every world of a batch shares: one for each geom pair that can
-        collide, in each of WARP_WORLDS worlds, and no more than the contact
+        collide, in each of WARP_CONVEX_WORLDS worlds, and no more than the contact
         buffer, as MuJoCo Warp requires. None on the JAX physics.
 
         MuJoCo Warp's default is the whole contact buffer, and each physics
@@ -220,7 +253,7 @@ class GymnasiumTask:
         if self.physics != "warp":
             return None
         pairs = sum(self.mjx_model._impl.geom_pair_type_count)
-        return min(int(pairs) * WARP_WORLDS, WARP_CONTACTS)
+        return min(int(pairs) * WARP_CONVEX_WORLDS, WARP_CONTACTS)
 
     def initial_state(self, key: jax.Array) -> tuple[jax.Array, jax.Array]:
         """The task's reset_model draw: (qpos, qvel)."""
@@ -281,7 +314,10 @@ class GymnasiumTask:
             return
         contacts, rows = used or self.warp_room_used(data)
         warp = data._impl
-        stop_if_overflowed(contacts, warp.naconmax, rows, warp.njmax)
+        # The flag is per world and cleared only by a reset: set, it means a
+        # convex collision was skipped since. Older MJX releases lack it.
+        flags = getattr(warp, "overflow", None)
+        stop_if_overflowed(contacts, warp.naconmax, rows, warp.njmax, flags)
 
     def step(self, state: State, action: jax.Array) -> State:
         data = self.physics_step(state.data, action)

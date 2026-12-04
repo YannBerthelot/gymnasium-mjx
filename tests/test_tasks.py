@@ -166,6 +166,80 @@ def test_one_step_from_gymnasiums_states_gives_gymnasiums_values(
             assert bool(state.done) == terminated
 
 
+def pusher_pushing_states(count):
+    """Gymnasium's Pusher with a gripper capsule touching the object: random
+    arm poses and speeds, the object placed against a capsule at its height.
+    Random actions from a reset almost never reach the object, so the states
+    above leave out what the task is about."""
+    reference = gymnasium.make("Pusher-v5").unwrapped
+    model, data = reference.model, reference.data
+    wrist = model.body("r_wrist_roll_link").id
+    target = model.body("object").id
+    capsules = [g for g in range(model.ngeom) if model.geom_bodyid[g] == wrist]
+    rest = model.body("object").pos[:2]
+    low, high = model.jnt_range[:7].T
+    random = np.random.default_rng(0)
+    states = []
+    while len(states) < count:
+        reference.reset(seed=len(states))
+        qpos, qvel = data.qpos.copy(), data.qvel.copy()
+        qpos[:7] = random.uniform(low, high)
+        qvel[:7] = random.normal(0, 1, 7)
+        reference.set_state(qpos, qvel)
+        centre = data.geom_xpos[capsules[random.integers(len(capsules))]]
+        if not -0.31 < centre[2] < -0.24:
+            continue
+        angle = random.uniform(0, 2 * np.pi)
+        place = centre[:2] + random.uniform(0.055, 0.069) * np.array(
+            [np.cos(angle), np.sin(angle)]
+        )
+        qpos[-4:-2] = place - rest
+        reference.set_state(qpos, qvel)
+        bodies = [
+            {model.geom_bodyid[c.geom1], model.geom_bodyid[c.geom2]}
+            for c in data.contact[: data.ncon]
+        ]
+        if {wrist, target} in bodies:
+            states.append((qpos, qvel))
+    return states
+
+
+# float64: 1.2e-9 measured over 30 states. float32: 5e-5 measured, where a
+# collider keeping only the first contact (MuJoCo Warp's own) is off by up
+# to 1e-3, 2e-4 in the median: tighter than ONE_STEP_TOLERANCE, which would
+# let that through.
+PUSHING_TOLERANCE = {"float64": 1e-8, "float32": 2e-4}
+
+
+@pytest.mark.parametrize("physics, dtype", PHYSICS_AND_DTYPES)
+def test_pusher_pushes_its_object_as_gymnasium_does(physics, dtype):
+    # The oracle runs C's solvers to convergence: its constraint solver (see
+    # gymnasium_steps) and its convex collider, whose default tolerance
+    # (1e-6) alone moves the object by up to 5.6e-4 in a step, as much as
+    # the step moves it.
+    reference = gymnasium.make("Pusher-v5").unwrapped
+    reference.model.opt.tolerance = 0.0
+    reference.model.opt.ccd_tolerance = 1e-15
+    reference.model.opt.ccd_iterations = 1000
+    random = np.random.default_rng(1)
+    tolerance = PUSHING_TOLERANCE[dtype]
+    with x64(dtype == "float64"):
+        task = make("Pusher-v5", physics=physics)
+        template = jax.jit(task.reset)(jax.random.key(0))
+
+        @jax.jit
+        def one_step(qpos, qvel, action):
+            return task.step(template.replace(data=task.set_state(qpos, qvel)), action)
+
+        for qpos, qvel in pusher_pushing_states(10):
+            action = random.uniform(-2, 2, 7)
+            reference.set_state(qpos, qvel)
+            observation, reward, *_ = reference.step(action)
+            state = one_step(*(jnp.asarray(value) for value in (qpos, qvel, action)))
+            np.testing.assert_allclose(state.obs, observation, atol=tolerance)
+            np.testing.assert_allclose(state.reward, reward, atol=tolerance)
+
+
 @pytest.mark.parametrize("physics, dtype", [("jax", "float64"), ("warp", "float32")])
 @pytest.mark.parametrize("task_id", sorted(TASKS))
 def test_a_reset_state_is_observed_as_gymnasium_observes_it(task_id, physics, dtype):
