@@ -99,7 +99,8 @@ physics, which needs a recent NVIDIA GPU and `warp-lang`.
   `put_model` warns that these pairs get at most one), and one Pusher step
   moved the object by up to 1e-3, about half of what it moved.
   gymnasium-mjx routes the pair to a collider that follows C
-  (`warp_capsule_cylinder.py`), on MuJoCo 3.15, where it was checked; it
+  (`warp_capsule_cylinder.py`), on MuJoCo 3.13 to 3.15, where it was
+  checked (before 3.13 it does not compile in Warp); it
   matches C's contacts to float32 (point 4e-6, normal 5e-6), and a pushing
   step stays within 2e-4 of Gymnasium's (NVIDIA L40S). On 2,003 touching
   random poses its contact count differs from C's on 0.1% (29% unpatched).
