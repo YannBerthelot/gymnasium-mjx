@@ -9,6 +9,12 @@ SAC learned Pusher 5% worse on MJX and 9% worse on MuJoCo Warp than on
 Gymnasium. Re-run Pusher results made with an earlier version. MuJoCo 3.8 is
 now the oldest supported version: upgrade `mujoco` and `mujoco-mjx` from 3.7.
 
+- MuJoCo Warp gives each environment a constraint row for everything it can
+  reach (`task.warp_constraint_rows`): 108 for Ant, 294 for Humanoid and
+  HumanoidStandup, Warp's default of 64 for the rest. Every task ran with
+  64, and 30 Humanoid environments stopped with "a world needed 68
+  constraint rows and has room for 64". `make(...,
+  warp_constraint_rows=N)` gives more, never fewer.
 - MuJoCo 3.8 to 3.15 (was 3.7 to 3.15). On 3.7, C MuJoCo gives one contact
   for a capsule on a cylinder, where 3.8 to 3.15 give up to five (measured
   on 300 random poses), and the package follows the later rule.

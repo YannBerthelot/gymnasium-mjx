@@ -113,6 +113,14 @@ physics, which needs a recent NVIDIA GPU and `warp-lang`.
   environment, and Hopper about 2. A step that needs more, or that runs out
   of convex-collision scratch (room for each geom pair in 1,024
   environments), raises an error rather than dropping collisions.
+- **Room for constraint rows.** Each environment gets a row for every
+  constraint it can reach: each geom pair's most contacts on Warp's own
+  collider (two for a capsule on a capsule or on the floor), times the rows
+  a contact takes, plus its joint limits. That is 108 rows for Ant and 294
+  for Humanoid and HumanoidStandup; the other tasks keep Warp's default of
+  64 (`task.warp_constraint_rows`). MJX's own layout gives a capsule pair
+  one contact and would leave Humanoid 242. `make(...,
+  warp_constraint_rows=N)` gives more, never fewer. COST_PLACEHOLDER
 - The capsule collisions made to match C MuJoCo (above) apply to the JAX
   physics only; Warp uses its own.
 
