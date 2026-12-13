@@ -1,6 +1,6 @@
 """C MuJoCo's contacts for the capsule pairs, for MJX.
 
-MJX (3.7 to 3.15) departs from C MuJoCo in four of the contact pairs
+MJX (3.8 to 3.15) departs from C MuJoCo in four of the contact pairs
 Gymnasium's models use; measured on random poses, every other pair they use
 agrees to 1e-15:
 
@@ -293,19 +293,19 @@ def _capsule_cylinder(capsule, cylinder, margin, distinct):
 def capsule_cylinder(m, d, _, geom: jax.Array) -> Collision:
     """MJX collider (capsule, cylinder) with C MuJoCo's contacts, 5 a pair."""
     capsule_geom, cylinder_geom = geom.T
-    infos = [
+    capsule, cylinder = (
         GeomInfo(d.geom_xpos[g], d.geom_xmat[g], m.geom_size[g])
         for g in (capsule_geom, cylinder_geom)
-    ]
+    )
     margin = m.geom_margin[capsule_geom] + m.geom_margin[cylinder_geom]
     distinct = TILT * jnp.minimum(
         m.geom_rbound[capsule_geom], m.geom_rbound[cylinder_geom]
     )
-    collision = jax.vmap(_capsule_cylinder)(*infos, margin, distinct)
+    collision = jax.vmap(_capsule_cylinder)(capsule, cylinder, margin, distinct)
     return jax.tree_util.tree_map(jnp.concatenate, collision)
 
 
-capsule_cylinder.ncon = 5
+capsule_cylinder.ncon = 5  # type: ignore[attr-defined]  # MJX reads a collider's ncon
 
 
 C_COLLIDERS = {

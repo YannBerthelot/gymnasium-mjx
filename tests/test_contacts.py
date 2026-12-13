@@ -154,6 +154,19 @@ def test_capsule_on_cylinder_contacts_are_c_mujocos():
 WARP_CAPSULE_CYLINDER_TOLERANCES = {"dist": 1e-6, "pos": 2e-5, "frame": 2e-5}
 
 
+# The Warp fix is promised on the releases it was checked on (owner
+# 2026-12-06: skip before 3.13); on others patch_warp_capsule_cylinder warns
+# and leaves Warp's own collider.
+WARP_FIX_RELEASE = (
+    mujoco.mj_version() // 1_000_000,
+    mujoco.mj_version() // 1_000 % 1_000,
+)
+WARP_FIX_CHECKED = WARP_FIX_RELEASE >= (3, 13)
+
+
+@pytest.mark.skipif(
+    not WARP_FIX_CHECKED, reason="the Warp fix is checked from MuJoCo 3.13"
+)
 def test_capsule_on_cylinder_contacts_on_warp_are_c_mujocos():
     wp = pytest.importorskip("warp")
     from mujoco.mjx.third_party import mujoco_warp as mjw
@@ -200,3 +213,14 @@ def test_capsule_on_cylinder_contacts_on_warp_are_c_mujocos():
             extra += max(len(expected) - 1, 0)
     assert compared > 100
     assert extra > 20
+
+
+@pytest.mark.skipif(WARP_FIX_CHECKED, reason="covers MuJoCo releases before 3.13")
+def test_warp_capsule_cylinder_fix_stays_off_with_a_warning_before_3_13():
+    pytest.importorskip("warp")
+    from gymnasium_mjx.warp_contact import patch_warp_capsule_cylinder
+
+    with pytest.warns(
+        UserWarning, match="capsule-on-cylinder fix for MuJoCo Warp is off"
+    ):
+        assert patch_warp_capsule_cylinder() is False

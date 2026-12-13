@@ -281,7 +281,10 @@ class GymnasiumTask:
     def physics_step(self, data: mjx.Data, action: jax.Array) -> mjx.Data:
         def substep(carry: tuple, _: None) -> tuple[tuple, None]:
             data, used = carry
-            data = mjx.step(self.mjx_model, data.replace(ctrl=action))
+            # The control in data's own dtype (float64 under x64), whatever
+            # the action's (Gymnasium's Box actions are float32).
+            ctrl = action.astype(data.ctrl.dtype)
+            data = mjx.step(self.mjx_model, data.replace(ctrl=ctrl))
             # Warp's counters hold only the latest substep: keep the most any
             # substep used, and check once per step (a check per substep cost
             # 11% on Hopper, against 2-4% once per step).

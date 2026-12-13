@@ -50,7 +50,7 @@ class GymnasiumEnv(gymnasium.Env):
         return np.asarray(self._state.obs, dtype=np.float64), {}
 
     def step(self, action):
-        self._state = self._step(self._state, np.asarray(action, dtype=np.float32))
+        self._state = self._step(self._state, np.asarray(action))
         self._steps += 1
         terminated = bool(self._state.done)
         truncated = not terminated and self._steps >= self.task.episode_length

@@ -6,7 +6,12 @@ Upgrade notes: Pusher's results change. Its gripper (capsules) touched the
 object (a cylinder) through MJX's contacts, which were not C MuJoCo's: one
 step moved the object by up to 1.6 mm more or less than Gymnasium did, and
 SAC learned Pusher 5% worse on MJX and 9% worse on MuJoCo Warp than on
-Gymnasium. Re-run Pusher results made with an earlier version.
+Gymnasium. Re-run Pusher results made with an earlier version. MuJoCo 3.8 is
+now the oldest supported version: upgrade `mujoco` and `mujoco-mjx` from 3.7.
+
+- MuJoCo 3.8 to 3.15 (was 3.7 to 3.15). On 3.7, C MuJoCo gives one contact
+  for a capsule on a cylinder, where 3.8 to 3.15 give up to five (measured
+  on 300 random poses), and the package follows the later rule.
 
 - Pusher on MJX: C MuJoCo's contacts for a capsule on a cylinder, in place
   of MJX's (`gymnasium_mjx/contact.py`), as for the capsule pairs before.
@@ -15,12 +20,24 @@ Gymnasium. Re-run Pusher results made with an earlier version.
   convergence); it differed by up to 1.6e-3.
 - Pusher on MuJoCo Warp: the same contacts, from a Warp collider
   (`gymnasium_mjx/warp_capsule_cylinder.py`) that the pair is routed to on
-  MuJoCo 3.15. Warp kept only the first of C's contacts, and one step
-  differed by up to 1e-3.
+  MuJoCo 3.13 to 3.15. Warp kept only the first of C's contacts, and one
+  step differed by up to 1e-3. Before 3.13 the collider does not compile in
+  Warp, so Pusher keeps Warp's own contacts there, with a warning.
 - `set_state` sizes MJX's contacts under the package's colliders, so a
   collider giving more contacts than MJX's keeps them all.
-- README: speed figure and table (Gymnasium on CPU against MJX and MuJoCo
-  Warp on a GPU), and a summary of the checks against Gymnasium.
+- A task in float64 (JAX's x64) takes a float32 action: `step` casts the
+  action to the control's dtype. It failed in the substep scan before.
+- README: a summary figure (same learning, 50 seeds' training time, steps
+  per second), the time to train 50 seeds with SB3 and Ajax on each
+  physics, the speed figure and table (Gymnasium on CPU against MJX and
+  MuJoCo Warp on a GPU), the hardware behind them, and a summary of the
+  checks against Gymnasium.
+- Checks: SAC trained from scratch on all eleven tasks, on JAX physics and
+  MuJoCo Warp, 10 to 90 seeds (`docs/checks.md`): within noise of
+  Gymnasium everywhere but Ant on JAX physics, which ends 11% lower (90%
+  interval −19% to −3%; `docs/differences.md`). The same trained policy on
+  seven more tasks on MuJoCo Warp: equivalent within ±2% on four,
+  inconclusive on three.
 - On MuJoCo Warp, the contact buffer holds 4,096 environments of 48
   contacts (196,608), up from 1,024 (49,152): HumanoidStandup, about 20
   contacts an environment, stopped with an error at 4,096. The

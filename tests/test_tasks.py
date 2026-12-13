@@ -473,3 +473,17 @@ def test_the_action_bounds_are_gymnasiums_action_space(task_id):
 
     np.testing.assert_allclose(low, space.low, rtol=0, atol=1e-6)
     np.testing.assert_allclose(high, space.high, rtol=0, atol=1e-6)
+
+
+def test_a_float64_task_takes_a_float32_action():
+    # Contract: under x64 the task steps in float64 whatever the action's
+    # float dtype (Gymnasium's Box actions are float32); the action is the
+    # control, as Gymnasium's step sets data.ctrl from it.
+    with x64(True):
+        task = make("Hopper-v5")
+        state = jax.jit(task.reset)(jax.random.key(0))
+        action = jnp.full(3, 0.3, dtype=jnp.float32)
+        after = jax.jit(task.step)(state, action)
+        reference = jax.jit(task.step)(state, action.astype(jnp.float64))
+    assert after.obs.dtype == jnp.float64
+    np.testing.assert_array_equal(after.obs, reference.obs)

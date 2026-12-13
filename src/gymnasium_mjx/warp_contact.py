@@ -99,8 +99,10 @@ def patch_warp_plane_capsule() -> bool:
 
 
 #: MuJoCo releases on which MuJoCo Warp's routing of a capsule on a cylinder
-#: was read and the replacement checked against C MuJoCo (L40S).
-CAPSULE_CYLINDER_CHECKED_RELEASES = ((3, 15),)
+#: was read and the replacement checked against C MuJoCo (L40S on 3.15, CPU
+#: on 3.13 and 3.14). Before 3.13, Warp's primitive narrowphase does not
+#: compile with the added collider.
+CAPSULE_CYLINDER_CHECKED_RELEASES = ((3, 13), (3, 14), (3, 15))
 
 _capsule_cylinder_patched = False
 
@@ -127,7 +129,7 @@ def patch_warp_capsule_cylinder() -> bool:
     if release not in CAPSULE_CYLINDER_CHECKED_RELEASES:
         warnings.warn(
             "gymnasium-mjx's capsule-on-cylinder fix for MuJoCo Warp is off: it"
-            f" was checked on MuJoCo 3.15, not {mujoco.__version__}.",
+            f" was checked on MuJoCo 3.13 to 3.15, not {mujoco.__version__}.",
             stacklevel=3,
         )
         return False

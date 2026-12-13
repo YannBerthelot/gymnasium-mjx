@@ -5,11 +5,13 @@ line by line. These are the places where results still differ, and why.
 
 ## MuJoCo versions
 
-Python 3.12 or newer, MuJoCo 3.7 to 3.15. The range is deliberate: the aim
+Python 3.12 or newer, MuJoCo 3.8 to 3.15. The range is deliberate: the aim
 is Gymnasium's tasks as its results were produced, so the package takes the
 MuJoCo versions on which MJX and C MuJoCo agree. MuJoCo 3.16 rewrote C's
 capsule-capsule contact, which gymnasium-mjx matches up to 3.15; newer
-versions come in once they are checked. From 3.11, C's solver stops earlier
+versions come in once they are checked. MuJoCo 3.7 left with 0.4.0: its
+C MuJoCo gives one contact for a capsule on a cylinder, where 3.8 and later
+give up to five, which the package follows. From 3.11, C's solver stops earlier
 (see below).
 
 ## Random draws
@@ -62,6 +64,13 @@ these tasks meet.
   which MJX lacks, so they run with Newton's. Both solve the same problem;
   PGS stops at its 50 iterations before converging, and after one step the
   two differ by up to 3e-4 in velocity.
+- **Ant learns lower on JAX physics, cause unknown.** SAC trained from
+  scratch for 1M steps ends 11% below Gymnasium on Ant with JAX physics
+  (90% interval −19% to −3%, 25 seeds against 30), while on MuJoCo Warp it
+  ends within noise of Gymnasium (−1.4%, −9% to +6%). One step from
+  Gymnasium's states matches in float64, so the gap comes from something a
+  single float64 step does not show. Until it is found, use MuJoCo Warp for Ant results meant to
+  compare with Gymnasium's ([checks](checks.md#learning-curves)).
 
 ## On MuJoCo Warp
 
