@@ -14,7 +14,7 @@ rescaled to the action bounds. They were trained on v3 tasks; both sides
 here run v5, so the policy only has to be the same on both, not optimal.
 
     python tools/same_policy.py --weights sac-Hopper-v3.npz \
-        --task Hopper-v5 --episodes 100
+        --task Hopper-v5 --episodes 100 --physics jax warp
 """
 
 import argparse
@@ -62,8 +62,10 @@ def gymnasium_returns(
     return np.asarray(returns), np.asarray(lengths)
 
 
-def mjx_returns(task_id: str, act, episodes: int) -> tuple[np.ndarray, np.ndarray]:
-    task = make(task_id)
+def mjx_returns(
+    task_id: str, act, episodes: int, physics: str = "jax"
+) -> tuple[np.ndarray, np.ndarray]:
+    task = make(task_id, physics=physics)
     limit = task.episode_length
 
     def run(key):
@@ -95,6 +97,13 @@ def main() -> None:
     parser.add_argument("--task", required=True)
     parser.add_argument("--episodes", type=int, default=100)
     parser.add_argument("--margin", type=float, default=0.02)
+    parser.add_argument(
+        "--physics",
+        nargs="+",
+        default=["jax"],
+        choices=["jax", "warp"],
+        help="gymnasium-mjx sides to compare (warp needs an NVIDIA GPU)",
+    )
     arguments = parser.parse_args()
 
     weights = {
@@ -105,24 +114,26 @@ def main() -> None:
     gym_returns, gym_lengths = gymnasium_returns(
         arguments.task, act, arguments.episodes
     )
-    mjx_totals, mjx_lengths = mjx_returns(arguments.task, act, arguments.episodes)
-
-    difference = mjx_totals.mean() - gym_returns.mean()
-    standard_error = np.sqrt(
-        gym_returns.var(ddof=1) / gym_returns.size
-        + mjx_totals.var(ddof=1) / mjx_totals.size
-    )
-    # 1.645: the one-sided 5% normal quantile, so the interval is 90%.
-    low, high = difference - 1.645 * standard_error, difference + 1.645 * standard_error
-    margin = arguments.margin * abs(gym_returns.mean())
-    verdict = "EQUIVALENT" if -margin < low and high < margin else "NOT SHOWN"
-    print(
-        f"{arguments.task:12s} gymnasium {gym_returns.mean():9.1f} +- {gym_returns.std():7.1f}"
-        f" (length {gym_lengths.mean():6.1f})   mjx {mjx_totals.mean():9.1f}"
-        f" +- {mjx_totals.std():7.1f} (length {mjx_lengths.mean():6.1f})"
-        f"   difference 90% CI [{low:.1f}, {high:.1f}], margin +-{margin:.1f}: {verdict}",
-        flush=True,
-    )
+    for physics in arguments.physics:
+        totals, lengths = mjx_returns(arguments.task, act, arguments.episodes, physics)
+        difference = totals.mean() - gym_returns.mean()
+        standard_error = np.sqrt(
+            gym_returns.var(ddof=1) / gym_returns.size
+            + totals.var(ddof=1) / totals.size
+        )
+        # 1.645: the one-sided 5% normal quantile, so the interval is 90%.
+        low = difference - 1.645 * standard_error
+        high = difference + 1.645 * standard_error
+        margin = arguments.margin * abs(gym_returns.mean())
+        verdict = "EQUIVALENT" if -margin < low and high < margin else "NOT SHOWN"
+        print(
+            f"{arguments.task:12s} gymnasium {gym_returns.mean():9.1f}"
+            f" +- {gym_returns.std():7.1f} (length {gym_lengths.mean():6.1f})"
+            f"   {physics} {totals.mean():9.1f} +- {totals.std():7.1f}"
+            f" (length {lengths.mean():6.1f})   difference 90% CI"
+            f" [{low:.1f}, {high:.1f}], margin +-{margin:.1f}: {verdict}",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

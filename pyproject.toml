@@ -1,6 +1,6 @@
 [project]
 name = "gymnasium-mjx"
-version = "0.3.0"
+version = "0.4.0"
 description = "Gymnasium's v5 MuJoCo tasks, unchanged, stepped in JAX by MJX."
 readme = "README.md"
 license = "MIT"
@@ -21,8 +21,8 @@ classifiers = [
 # checks the agreement before a bound moves.
 dependencies = [
     "jax>=0.5",
-    "mujoco>=3.7,<3.16",
-    "mujoco-mjx>=3.7,<3.16",
+    "mujoco>=3.8,<3.16",
+    "mujoco-mjx>=3.8,<3.16",
 ]
 
 [project.optional-dependencies]
@@ -76,3 +76,9 @@ files = ["src"]
 [[tool.mypy.overrides]]
 module = ["mujoco.*", "mujoco_playground.*", "ml_collections.*"]
 ignore_missing_imports = true
+
+# Warp kernel code: Warp compiles it with its own types, which its Python
+# stubs do not describe (scalars index, vectors build from ints).
+[[tool.mypy.overrides]]
+module = ["gymnasium_mjx.warp_capsule_cylinder"]
+disable_error_code = ["assignment", "index", "call-overload", "arg-type"]

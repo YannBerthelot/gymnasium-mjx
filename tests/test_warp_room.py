@@ -17,6 +17,7 @@ import pytest
 
 from gymnasium_mjx import make
 from gymnasium_mjx.base import stop_if_overflowed
+from test_tasks import WARP
 
 ROOM = 48
 
@@ -42,6 +43,25 @@ def test_too_many_contacts_stop_the_run():
     worlds before the buffer was sized)."""
     with pytest.raises(jax.errors.JaxRuntimeError, match="dropped contacts"):
         run_check(ROOM + 1, 0)
+
+
+def test_a_convex_collision_overflow_stops_the_run():
+    """Catches MuJoCo Warp's dropped convex (GJK/EPA) collisions going
+    unreported: its scratch has room for each geom pair in 1,024 worlds, and
+    past that Warp skips the collision and sets only a per-world flag (bit
+    1 << 4, OverflowType.CCD), so Pusher at 4,096 worlds could step with
+    collisions missing."""
+
+    @jax.jit
+    def step(flags):
+        stop_if_overflowed(
+            jnp.asarray(0), jnp.asarray(ROOM), jnp.asarray(0), jnp.asarray(ROOM), flags
+        )
+        return flags
+
+    jax.block_until_ready(step(jnp.asarray(1 << 0)))  # another bit: not convex
+    with pytest.raises(jax.errors.JaxRuntimeError, match="dropped convex collisions"):
+        jax.block_until_ready(step(jnp.asarray(1 << 4)))
 
 
 def test_one_world_out_of_constraint_rows_stops_a_batch():
@@ -93,7 +113,7 @@ def warp_scratch_megabytes(report: str) -> float:
 )
 def test_a_pusher_physics_call_on_warp_allocates_scratch_for_its_pairs_only():
     """Catches the convex-collision scratch sized for the whole contact
-    buffer: MuJoCo Warp sizes it for 49,152 collisions unless told, and
+    buffer: MuJoCo Warp sizes it for that buffer unless told (then 49,152), and
     every Pusher physics call allocated 235 MB (320 MB on a GPU). Each CUDA
     graph Warp keeps of a call reserves its own addresses for that scratch,
     and on an 11 GB GPU new graphs failed after about 76 (21 GiB) with under
@@ -117,3 +137,29 @@ def test_a_pusher_physics_call_on_warp_allocates_scratch_for_its_pairs_only():
         jax.block_until_ready(step(states, actions))
 
     assert warp_scratch_megabytes(reports[0]) < 100
+
+
+@WARP
+def test_warp_steps_4096_humanoidstandup_worlds_at_once():
+    """Catches a contact buffer too small for the README's largest batch:
+    HumanoidStandup lies on the floor with about 20 contacts a world, and
+    4,096 worlds needed 82,153 slots (bob L40S, 2026-11-29) where the buffer
+    held 49,152 (1,024 worlds of 48), so the run stopped. The contract:
+    every task steps 4,096 environments at once on MuJoCo Warp."""
+    worlds, steps = 4096, 20
+    task = make("HumanoidStandup-v5", physics="warp")
+    states = jax.jit(jax.vmap(task.reset))(jax.random.split(jax.random.key(0), worlds))
+    low, high = task.action_bounds
+    actions = jax.random.uniform(
+        jax.random.key(1), (steps, worlds, task.action_size), minval=low, maxval=high
+    )
+
+    @jax.jit
+    def run(states, actions):
+        def body(states, action):
+            return jax.vmap(task.step)(states, action), None
+
+        return jax.lax.scan(body, states, actions)[0]
+
+    states = jax.block_until_ready(run(states, actions))
+    assert bool(jnp.all(jnp.isfinite(states.obs)))

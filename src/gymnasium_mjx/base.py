@@ -13,7 +13,10 @@ import numpy as np
 from mujoco import mjx
 
 from gymnasium_mjx.contact import c_contacts
-from gymnasium_mjx.warp_contact import patch_warp_plane_capsule
+from gymnasium_mjx.warp_contact import (
+    patch_warp_capsule_cylinder,
+    patch_warp_plane_capsule,
+)
 
 ASSETS = Path(__file__).parent / "assets"
 
@@ -26,10 +29,76 @@ NAMED_TAG_BIT = 0x80000000
 #: it, MuJoCo Warp's default for these models is 48 contacts in all: 47
 #: Hopper worlds overflowed it, and MuJoCo Warp then drops contacts silently.
 #: Room for WARP_WORLDS worlds of 48 contacts each (MuJoCo Warp's default for
-#: one world), near the 50,000 Playground gives its locomotion tasks. The JAX
-#: physics ignores it.
-WARP_WORLDS = 1024
+#: one world). 4,096 worlds: HumanoidStandup lies on the floor with about 20
+#: contacts a world, and 4,096 of them needed 82,153 slots, past the 49,152
+#: of 1,024 worlds. The JAX physics ignores it.
+WARP_WORLDS = 4096
 WARP_CONTACTS = 48 * WARP_WORLDS
+#: The worlds that the convex-collision (GJK/EPA) scratch has room for, kept
+#: at 1,024: each physics call allocates scratch for every slot (see
+#: warp_convex_room), and it grows with this, not with the contact buffer.
+WARP_CONVEX_WORLDS = 1024
+
+#: MuJoCo Warp's constraint rows per world when a task can reach fewer: its
+#: own default, which the small tasks have always run with.
+WARP_MIN_ROWS = 64
+_G = mujoco.mjtGeom
+#: The most contacts each MuJoCo Warp primitive collider writes for one geom
+#: pair, for the pairs the tasks collide: the width of what it returns in
+#: mujoco_warp's collision_primitive_core (plane_capsule and capsule_capsule a
+#: vec2, plane_cylinder a vec4, the rest one contact), and 5 for the package's
+#: capsule-on-cylinder collider (warp_capsule_cylinder, C's count). A pair
+#: Warp's convex collider takes, or a primitive not listed, gets MuJoCo's
+#: per-pair limit, mjMAXCONPAIR.
+WARP_PAIR_CONTACTS = {
+    (_G.mjGEOM_PLANE, _G.mjGEOM_SPHERE): 1,
+    (_G.mjGEOM_PLANE, _G.mjGEOM_CAPSULE): 2,
+    (_G.mjGEOM_PLANE, _G.mjGEOM_CYLINDER): 4,
+    (_G.mjGEOM_SPHERE, _G.mjGEOM_SPHERE): 1,
+    (_G.mjGEOM_SPHERE, _G.mjGEOM_CAPSULE): 1,
+    (_G.mjGEOM_CAPSULE, _G.mjGEOM_CAPSULE): 2,
+    (_G.mjGEOM_CAPSULE, _G.mjGEOM_CYLINDER): 5,
+}
+
+
+def warp_constraint_rows(model: mujoco.MjModel, warp_model: Any) -> int:
+    """The constraint rows a MuJoCo Warp world of model can reach, at least
+    WARP_MIN_ROWS: each geom pair Warp collides (warp_model's filtered pair
+    list), at its collider's most contacts times the rows of a contact
+    (pyramidal cone: 1 for condim 1, 2 (condim - 1) otherwise; elliptic:
+    condim), plus a row per limited joint or tendon, per DOF or tendon with
+    friction loss, and per equality row (connect 3, weld 6, others 1). Call it
+    after the package's Warp patches, which reroute capsule-on-cylinder."""
+    from mujoco.mjx.third_party.mujoco_warp._src import collision_driver
+    from mujoco.mjx.third_party.mujoco_warp._src.types import CollisionType
+
+    elliptic = model.opt.cone == mujoco.mjtCone.mjCONE_ELLIPTIC
+    pairs = np.asarray(warp_model.nxn_geom_pair_filtered)
+    pair_ids = np.asarray(warp_model.nxn_pairid_filtered)[:, 0]
+    rows = 0
+    for (g1, g2), pair_id in zip(pairs, pair_ids, strict=True):
+        types = tuple(sorted((int(model.geom_type[g1]), int(model.geom_type[g2]))))
+        key = tuple(_G(t) for t in types)
+        route = collision_driver.MJ_COLLISION_TABLE.get(key)
+        if route == CollisionType.PRIMITIVE and key in WARP_PAIR_CONTACTS:
+            contacts = WARP_PAIR_CONTACTS[key]
+        else:
+            contacts = mujoco.mjMAXCONPAIR
+        if pair_id >= 0:
+            condim = int(model.pair_dim[pair_id])
+        elif model.geom_priority[g1] != model.geom_priority[g2]:
+            top = g1 if model.geom_priority[g1] > model.geom_priority[g2] else g2
+            condim = int(model.geom_condim[top])
+        else:
+            condim = int(max(model.geom_condim[g1], model.geom_condim[g2]))
+        per_contact = condim if elliptic or condim == 1 else 2 * (condim - 1)
+        rows += contacts * per_contact
+    rows += int(np.sum(model.jnt_limited)) + int(np.sum(model.tendon_limited))
+    rows += int(np.sum(model.dof_frictionloss > 0))
+    rows += int(np.sum(model.tendon_frictionloss > 0))
+    equality_rows = {mujoco.mjtEq.mjEQ_CONNECT: 3, mujoco.mjtEq.mjEQ_WELD: 6}
+    rows += sum(equality_rows.get(mujoco.mjtEq(t), 1) for t in model.eq_type)
+    return max(rows, WARP_MIN_ROWS)
 
 
 def derive_key(key: jax.Array, name: str) -> jax.Array:
@@ -40,18 +109,35 @@ def derive_key(key: jax.Array, name: str) -> jax.Array:
     return jax.random.fold_in(key, zlib.crc32(name.encode()) | NAMED_TAG_BIT)
 
 
+#: MuJoCo Warp's per-world overflow flag for its convex-collision scratch
+#: (mujoco_warp's OverflowType.CCD): a convex collision past the scratch is
+#: skipped, and this bit is all that records it.
+WARP_CONVEX_OVERFLOW = 1 << 4
+
+
 def stop_if_overflowed(
-    contacts: jax.Array, contact_room: jax.Array, rows: jax.Array, row_room: jax.Array
+    contacts: jax.Array,
+    contact_room: jax.Array,
+    rows: jax.Array,
+    row_room: jax.Array,
+    flags: jax.Array | None = None,
 ) -> None:
     """Raises, when the jitted program runs, if a step needed more contact
-    slots than the buffer every world shares, or a world more constraint rows
-    than it has room for. Works under vmap and jit."""
-    overflowed = (jnp.max(contacts) > jnp.min(contact_room)) | (
-        jnp.max(rows) > jnp.min(row_room)
+    slots than the buffer every world shares, a world more constraint rows
+    than it has room for, or (flags, MuJoCo Warp's overflow bits) more
+    convex-collision scratch than there is. Works under vmap and jit."""
+    if flags is None:
+        flags = jnp.zeros((), jnp.int32)
+    overflowed = (
+        (jnp.max(contacts) > jnp.min(contact_room))
+        | (jnp.max(rows) > jnp.min(row_room))
+        | jnp.any(flags & WARP_CONVEX_OVERFLOW)
     )
 
     def report(pending: jax.Array) -> jax.Array:
-        jax.debug.callback(raise_overflow, contacts, contact_room, rows, row_room)
+        jax.debug.callback(
+            raise_overflow, contacts, contact_room, rows, row_room, flags
+        )
         return jnp.zeros_like(pending)
 
     # A host callback on every step cost Ajax's SAC 38% of its speed and PPO
@@ -60,7 +146,7 @@ def stop_if_overflowed(
     jax.lax.while_loop(lambda pending: pending, report, overflowed)
 
 
-def raise_overflow(contacts, contact_room, rows, row_room) -> None:
+def raise_overflow(contacts, contact_room, rows, row_room, flags) -> None:
     # Under vmap, the callback runs once per world: only a world that ran
     # out of room raises, with its own counts.
     if np.max(contacts) > np.min(contact_room):
@@ -75,6 +161,12 @@ def raise_overflow(contacts, contact_room, rows, row_room) -> None:
             f"MuJoCo Warp dropped constraints: a world needed {np.max(rows)}"
             f" constraint rows and has room for {np.min(row_room)}. Use"
             " physics='jax'."
+        )
+    if np.any(np.asarray(flags) & WARP_CONVEX_OVERFLOW):
+        raise ValueError(
+            "MuJoCo Warp dropped convex collisions: a step needed more"
+            " convex-collision scratch than the task has room for. Step fewer"
+            " environments at once, or use physics='jax'."
         )
 
 
@@ -134,6 +226,7 @@ class GymnasiumTask:
                 " or use physics='jax'."
             )
         if physics == "warp":
+            patch_warp_capsule_cylinder()
             fixed = patch_warp_plane_capsule()
             if self.steep_capsules_on_plane and not fixed:
                 raise ValueError(
@@ -151,6 +244,14 @@ class GymnasiumTask:
             # separates them (up to 3e-4 in velocity after one step).
             self.mj_model.opt.solver = mujoco.mjtSolver.mjSOL_NEWTON
         self.mjx_model = mjx.put_model(self.mj_model, impl=physics)
+        #: Constraint rows per MuJoCo Warp world (njmax): every row a world
+        #: can reach, so a step never drops one; None on the JAX physics,
+        #: which lays out its own. make(warp_constraint_rows=...) raises it.
+        self.warp_constraint_rows: int | None = (
+            warp_constraint_rows(self.mj_model, self.mjx_model._impl)
+            if physics == "warp"
+            else None
+        )
         # Reset's mj_forward, which in C MuJoCo leaves cfrc_ext as reset
         # left it (zero): on Warp, the model without the contact forces.
         self.forward_model = self.mjx_model
@@ -189,13 +290,15 @@ class GymnasiumTask:
 
     def set_state(self, qpos: jax.Array, qvel: jax.Array) -> mjx.Data:
         """Gymnasium's set_state: the state, then mj_forward."""
-        data = mjx.make_data(
-            self.mj_model,
-            impl=self.physics,
-            naconmax=WARP_CONTACTS,
-            naccdmax=self.warp_convex_room(),
-        )
+        # Under c_contacts, as MJX sizes the contacts from its colliders.
         with c_contacts():
+            data = mjx.make_data(
+                self.mj_model,
+                impl=self.physics,
+                naconmax=WARP_CONTACTS,
+                naccdmax=self.warp_convex_room(),
+                njmax=self.warp_constraint_rows,
+            )
             data = mjx.forward(self.forward_model, data.replace(qpos=qpos, qvel=qvel))
         self.check_warp_room(data)
         # MJX's forward writes free joints' quaternions back normalised; C
@@ -206,7 +309,7 @@ class GymnasiumTask:
     def warp_convex_room(self) -> int | None:
         """Slots in MuJoCo Warp's buffer for convex (GJK/EPA) collisions,
         which every world of a batch shares: one for each geom pair that can
-        collide, in each of WARP_WORLDS worlds, and no more than the contact
+        collide, in each of WARP_CONVEX_WORLDS worlds, and no more than the contact
         buffer, as MuJoCo Warp requires. None on the JAX physics.
 
         MuJoCo Warp's default is the whole contact buffer, and each physics
@@ -220,7 +323,7 @@ class GymnasiumTask:
         if self.physics != "warp":
             return None
         pairs = sum(self.mjx_model._impl.geom_pair_type_count)
-        return min(int(pairs) * WARP_WORLDS, WARP_CONTACTS)
+        return min(int(pairs) * WARP_CONVEX_WORLDS, WARP_CONTACTS)
 
     def initial_state(self, key: jax.Array) -> tuple[jax.Array, jax.Array]:
         """The task's reset_model draw: (qpos, qvel)."""
@@ -248,7 +351,10 @@ class GymnasiumTask:
     def physics_step(self, data: mjx.Data, action: jax.Array) -> mjx.Data:
         def substep(carry: tuple, _: None) -> tuple[tuple, None]:
             data, used = carry
-            data = mjx.step(self.mjx_model, data.replace(ctrl=action))
+            # The control in data's own dtype (float64 under x64), whatever
+            # the action's (Gymnasium's Box actions are float32).
+            ctrl = action.astype(data.ctrl.dtype)
+            data = mjx.step(self.mjx_model, data.replace(ctrl=ctrl))
             # Warp's counters hold only the latest substep: keep the most any
             # substep used, and check once per step (a check per substep cost
             # 11% on Hopper, against 2-4% once per step).
@@ -281,7 +387,10 @@ class GymnasiumTask:
             return
         contacts, rows = used or self.warp_room_used(data)
         warp = data._impl
-        stop_if_overflowed(contacts, warp.naconmax, rows, warp.njmax)
+        # The flag is per world and cleared only by a reset: set, it means a
+        # convex collision was skipped since. Older MJX releases lack it.
+        flags = getattr(warp, "overflow", None)
+        stop_if_overflowed(contacts, warp.naconmax, rows, warp.njmax, flags)
 
     def step(self, state: State, action: jax.Array) -> State:
         data = self.physics_step(state.data, action)

@@ -1,0 +1,11 @@
+# RL Zoo SB3 SAC actors, same policy on Gymnasium (C MuJoCo) vs gymnasium-mjx. tools/same_policy.py, margin 2% of the Gymnasium mean, 90% CI (TOST).
+# bob GPU 3, 1000 episodes a side, 2026-12-01
+HalfCheetah-v5 gymnasium    9406.7 +-   101.7 (length 1000.0)   jax    9402.4 +-   100.1 (length 1000.0)   difference 90% CI [-11.8, 3.1], margin +-188.1: EQUIVALENT
+HalfCheetah-v5 gymnasium    9406.7 +-   101.7 (length 1000.0)   warp    9403.1 +-    98.8 (length 1000.0)   difference 90% CI [-11.0, 3.7], margin +-188.1: EQUIVALENT
+Swimmer-v5   gymnasium     336.2 +-     2.7 (length 1000.0)   jax     336.3 +-     2.8 (length 1000.0)   difference 90% CI [-0.1, 0.3], margin +-6.7: EQUIVALENT
+Swimmer-v5   gymnasium     336.2 +-     2.7 (length 1000.0)   warp     336.2 +-     2.7 (length 1000.0)   difference 90% CI [-0.2, 0.2], margin +-6.7: EQUIVALENT
+Walker2d-v5  gymnasium    3906.9 +-   162.5 (length  997.4)   jax    3896.8 +-   233.9 (length  994.9)   difference 90% CI [-24.9, 4.8], margin +-78.1: EQUIVALENT
+Walker2d-v5  gymnasium    3906.9 +-   162.5 (length  997.4)   warp    3905.0 +-   217.2 (length  996.2)   difference 90% CI [-16.0, 12.3], margin +-78.1: EQUIVALENT
+# flanders GPU 1, 5000 episodes a side, 2026-12-01 (1000 episodes did not resolve Hopper's 2% margin)
+Hopper-v5    gymnasium    1159.8 +-   319.3 (length  316.1)   jax    1168.5 +-   344.1 (length  318.4)   difference 90% CI [-2.3, 19.6], margin +-23.2: EQUIVALENT
+Hopper-v5    gymnasium    1159.8 +-   319.3 (length  316.1)   warp    1167.7 +-   340.7 (length  318.2)   difference 90% CI [-3.0, 18.8], margin +-23.2: EQUIVALENT
