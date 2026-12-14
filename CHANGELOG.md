@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 Upgrade notes: Pusher's results change. Its gripper (capsules) touched the
 object (a cylinder) through MJX's contacts, which were not C MuJoCo's: one
@@ -18,7 +18,6 @@ now the oldest supported version: upgrade `mujoco` and `mujoco-mjx` from 3.7.
 - MuJoCo 3.8 to 3.15 (was 3.7 to 3.15). On 3.7, C MuJoCo gives one contact
   for a capsule on a cylinder, where 3.8 to 3.15 give up to five (measured
   on 300 random poses), and the package follows the later rule.
-
 - Pusher on MJX: C MuJoCo's contacts for a capsule on a cylinder, in place
   of MJX's (`gymnasium_mjx/contact.py`), as for the capsule pairs before.
   One step from a state where the gripper touches the object now gives
