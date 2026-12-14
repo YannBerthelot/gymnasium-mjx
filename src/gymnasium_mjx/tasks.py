@@ -727,10 +727,32 @@ TASKS: dict[str, type[GymnasiumTask]] = {
 }
 
 
-def make(task_id: str, physics: str = "jax", **kwargs: Any) -> GymnasiumTask:
+def make(
+    task_id: str,
+    physics: str = "jax",
+    warp_constraint_rows: int | None = None,
+    **kwargs: Any,
+) -> GymnasiumTask:
     """The task of a Gymnasium id, such as "Reacher-v5"; keywords are the
-    Gymnasium task's own (``reset_noise_scale``, ...)."""
+    Gymnasium task's own (``reset_noise_scale``, ...). On MuJoCo Warp,
+    ``warp_constraint_rows`` gives each world more constraint rows than the
+    task can reach (its ``warp_constraint_rows``), never fewer."""
     task = TASKS.get(task_id)
     if task is None:
         raise ValueError(f"No MuJoCo task {task_id!r}; known: {sorted(TASKS)}.")
-    return task(physics=physics, **kwargs)
+    env = task(physics=physics, **kwargs)
+    if warp_constraint_rows is not None:
+        if env.warp_constraint_rows is None:
+            raise ValueError(
+                "warp_constraint_rows sizes MuJoCo Warp's constraint rows; with"
+                f" physics={physics!r} it has no effect. Use physics='warp'."
+            )
+        if warp_constraint_rows < env.warp_constraint_rows:
+            raise ValueError(
+                f"{task_id} on MuJoCo Warp can reach {env.warp_constraint_rows}"
+                f" constraint rows a world; warp_constraint_rows="
+                f"{warp_constraint_rows} would drop some. Give at least"
+                f" {env.warp_constraint_rows}."
+            )
+        env.warp_constraint_rows = warp_constraint_rows
+    return env

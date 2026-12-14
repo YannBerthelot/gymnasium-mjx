@@ -39,6 +39,67 @@ WARP_CONTACTS = 48 * WARP_WORLDS
 #: warp_convex_room), and it grows with this, not with the contact buffer.
 WARP_CONVEX_WORLDS = 1024
 
+#: MuJoCo Warp's constraint rows per world when a task can reach fewer: its
+#: own default, which the small tasks have always run with.
+WARP_MIN_ROWS = 64
+_G = mujoco.mjtGeom
+#: The most contacts each MuJoCo Warp primitive collider writes for one geom
+#: pair, for the pairs the tasks collide: the width of what it returns in
+#: mujoco_warp's collision_primitive_core (plane_capsule and capsule_capsule a
+#: vec2, plane_cylinder a vec4, the rest one contact), and 5 for the package's
+#: capsule-on-cylinder collider (warp_capsule_cylinder, C's count). A pair
+#: Warp's convex collider takes, or a primitive not listed, gets MuJoCo's
+#: per-pair limit, mjMAXCONPAIR.
+WARP_PAIR_CONTACTS = {
+    (_G.mjGEOM_PLANE, _G.mjGEOM_SPHERE): 1,
+    (_G.mjGEOM_PLANE, _G.mjGEOM_CAPSULE): 2,
+    (_G.mjGEOM_PLANE, _G.mjGEOM_CYLINDER): 4,
+    (_G.mjGEOM_SPHERE, _G.mjGEOM_SPHERE): 1,
+    (_G.mjGEOM_SPHERE, _G.mjGEOM_CAPSULE): 1,
+    (_G.mjGEOM_CAPSULE, _G.mjGEOM_CAPSULE): 2,
+    (_G.mjGEOM_CAPSULE, _G.mjGEOM_CYLINDER): 5,
+}
+
+
+def warp_constraint_rows(model: mujoco.MjModel, warp_model: Any) -> int:
+    """The constraint rows a MuJoCo Warp world of model can reach, at least
+    WARP_MIN_ROWS: each geom pair Warp collides (warp_model's filtered pair
+    list), at its collider's most contacts times the rows of a contact
+    (pyramidal cone: 1 for condim 1, 2 (condim - 1) otherwise; elliptic:
+    condim), plus a row per limited joint or tendon, per DOF or tendon with
+    friction loss, and per equality row (connect 3, weld 6, others 1). Call it
+    after the package's Warp patches, which reroute capsule-on-cylinder."""
+    from mujoco.mjx.third_party.mujoco_warp._src import collision_driver
+    from mujoco.mjx.third_party.mujoco_warp._src.types import CollisionType
+
+    elliptic = model.opt.cone == mujoco.mjtCone.mjCONE_ELLIPTIC
+    pairs = np.asarray(warp_model.nxn_geom_pair_filtered)
+    pair_ids = np.asarray(warp_model.nxn_pairid_filtered)[:, 0]
+    rows = 0
+    for (g1, g2), pair_id in zip(pairs, pair_ids, strict=True):
+        types = tuple(sorted((int(model.geom_type[g1]), int(model.geom_type[g2]))))
+        key = tuple(_G(t) for t in types)
+        route = collision_driver.MJ_COLLISION_TABLE.get(key)
+        if route == CollisionType.PRIMITIVE and key in WARP_PAIR_CONTACTS:
+            contacts = WARP_PAIR_CONTACTS[key]
+        else:
+            contacts = mujoco.mjMAXCONPAIR
+        if pair_id >= 0:
+            condim = int(model.pair_dim[pair_id])
+        elif model.geom_priority[g1] != model.geom_priority[g2]:
+            top = g1 if model.geom_priority[g1] > model.geom_priority[g2] else g2
+            condim = int(model.geom_condim[top])
+        else:
+            condim = int(max(model.geom_condim[g1], model.geom_condim[g2]))
+        per_contact = condim if elliptic or condim == 1 else 2 * (condim - 1)
+        rows += contacts * per_contact
+    rows += int(np.sum(model.jnt_limited)) + int(np.sum(model.tendon_limited))
+    rows += int(np.sum(model.dof_frictionloss > 0))
+    rows += int(np.sum(model.tendon_frictionloss > 0))
+    equality_rows = {mujoco.mjtEq.mjEQ_CONNECT: 3, mujoco.mjtEq.mjEQ_WELD: 6}
+    rows += sum(equality_rows.get(mujoco.mjtEq(t), 1) for t in model.eq_type)
+    return max(rows, WARP_MIN_ROWS)
+
 
 def derive_key(key: jax.Array, name: str) -> jax.Array:
     """The key named name, off key. A draw keyed by its name moves no other
@@ -183,6 +244,14 @@ class GymnasiumTask:
             # separates them (up to 3e-4 in velocity after one step).
             self.mj_model.opt.solver = mujoco.mjtSolver.mjSOL_NEWTON
         self.mjx_model = mjx.put_model(self.mj_model, impl=physics)
+        #: Constraint rows per MuJoCo Warp world (njmax): every row a world
+        #: can reach, so a step never drops one; None on the JAX physics,
+        #: which lays out its own. make(warp_constraint_rows=...) raises it.
+        self.warp_constraint_rows: int | None = (
+            warp_constraint_rows(self.mj_model, self.mjx_model._impl)
+            if physics == "warp"
+            else None
+        )
         # Reset's mj_forward, which in C MuJoCo leaves cfrc_ext as reset
         # left it (zero): on Warp, the model without the contact forces.
         self.forward_model = self.mjx_model
@@ -228,6 +297,7 @@ class GymnasiumTask:
                 impl=self.physics,
                 naconmax=WARP_CONTACTS,
                 naccdmax=self.warp_convex_room(),
+                njmax=self.warp_constraint_rows,
             )
             data = mjx.forward(self.forward_model, data.replace(qpos=qpos, qvel=qvel))
         self.check_warp_room(data)
