@@ -121,7 +121,13 @@ physics, which needs a recent NVIDIA GPU and `warp-lang`.
   for Humanoid and HumanoidStandup; the other tasks keep Warp's default of
   64 (`task.warp_constraint_rows`). MJX's own layout gives a capsule pair
   one contact and would leave Humanoid 242. `make(...,
-  warp_constraint_rows=N)` gives more, never fewer. COST_PLACEHOLDER
+  warp_constraint_rows=N)` gives more, never fewer. The extra rows cost
+  little: at 128 environments on an NVIDIA L40S, Ant's 108 rows took 0.7 MB
+  more than 64 at its peak, and neither Ant at 108 nor Humanoid at 294
+  stepped measurably slower than at 64 or 256 (three runs each, within the
+  ±30% spread of a shared card). Under random actions a world uses far
+  fewer rows (Ant 27, Humanoid 46, HumanoidStandup 45 at most over 3,000
+  steps); a trained Humanoid policy reached 68.
 - The capsule collisions made to match C MuJoCo (above) apply to the JAX
   physics only; Warp uses its own.
 

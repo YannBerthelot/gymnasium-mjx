@@ -155,11 +155,14 @@ def test_wide_random_rollouts_never_run_out_of_rows(task_id):
 
 
 @WARP
-def test_humanoid_at_warp_s_default_rows_runs_out():
-    """The planted fault: Humanoid at MuJoCo Warp's default of 64 rows, the
-    room the package left before, stops on its overflow check."""
+def test_a_world_with_fewer_rows_than_it_uses_stops_the_run():
+    """The planted fault: Humanoid given 40 rows, below the 47 its random
+    rollout reaches (bob L40S, 2026-12-14), stops on the overflow check
+    instead of dropping rows. Random actions reach 47 (Humanoid) and 52
+    (HumanoidStandup) rows, so they cannot show the 64 the package left
+    before: a trained SAC policy reached 68 (the EVarEst crash)."""
     task = make("Humanoid-v5", physics="warp")
-    task.warp_constraint_rows = 64
+    task.warp_constraint_rows = 40
 
     with pytest.raises(Exception, match="constraint rows"):
         random_rollout(task, worlds=128, steps=3000)
