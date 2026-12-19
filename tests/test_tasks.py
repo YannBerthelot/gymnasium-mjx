@@ -22,6 +22,7 @@ import pytest
 
 from conftest import x64
 from gymnasium_mjx import TASKS, make
+from gymnasium_mjx.base import cfrc_ext
 
 STEPS = 40
 # Both sides run MuJoCo's equations in float64; only the order of floating
@@ -164,6 +165,55 @@ def test_one_step_from_gymnasiums_states_gives_gymnasiums_values(
                 state.reward, reward, rtol=relative, atol=tolerance
             )
             assert bool(state.done) == terminated
+
+
+def c_contact_forces(task_id, qpos, qvel, action):
+    """C MuJoCo's cfrc_ext as Gymnasium reads it (mj_rnePostConstraint after
+    mj_step), had the step stopped after each of its substeps in turn."""
+    reference = gymnasium.make(task_id).unwrapped
+    reference.model.opt.solver = mujoco.mjtSolver.mjSOL_NEWTON  # see gymnasium_steps
+    forces = []
+    for substeps in range(1, reference.frame_skip + 1):
+        mujoco.mj_resetData(reference.model, reference.data)
+        reference.set_state(qpos, qvel)
+        reference.do_simulation(action, substeps)
+        forces.append(reference.data.cfrc_ext.copy())
+    return np.array(forces)
+
+
+@pytest.mark.skipif(
+    mujoco.mj_version() < 3_014_000, reason="MuJoCo Warp computes cfrc_ext from 3.14"
+)
+@pytest.mark.parametrize("task_id", ["Ant-v5", "Humanoid-v5", "HumanoidStandup-v5"])
+def test_warps_contact_forces_are_those_of_the_steps_last_substep(task_id):
+    """Catches contact forces taken at another substep, or left from before
+    the step: MuJoCo Warp computes them inside a substep, and the task asks
+    for them on the last one only. Runs on the CPU, where MJX runs Warp's
+    kernels too. The states are those where C MuJoCo's forces at the last
+    substep are far (ten tolerances) from zero, which a fresh state holds,
+    and from every earlier substep's."""
+    pytest.importorskip("warp")
+    cases = []
+    for (qpos, qvel, *_), action, *_ in gymnasium_steps(task_id, n_steps=60):
+        *earlier, last = c_contact_forces(task_id, qpos, qvel, action)
+        tolerance = (
+            ONE_STEP_TOLERANCE["float32"]
+            + (FLOAT32_RELATIVE_TOLERANCE["Humanoid-v5"] + FLOAT32_CONTACT_FORCE_SCALE)
+            * np.abs(last).max()
+        )
+        wrong = [np.zeros_like(last), *earlier]
+        if min(np.abs(last - other).max() for other in wrong) > 10 * tolerance:
+            cases.append((qpos, qvel, action, last, tolerance))
+    cases = cases[:8]
+    assert len(cases) == 8, "too few states tell the substeps apart"
+    qpos, qvel, actions, expected, tolerances = map(np.array, zip(*cases, strict=True))
+
+    task = make(task_id, physics="warp")
+    data = jax.jit(jax.vmap(task.set_state))(jnp.asarray(qpos), jnp.asarray(qvel))
+    data = jax.jit(jax.vmap(task.physics_step))(data, jnp.asarray(actions))
+
+    worst = np.abs(np.asarray(cfrc_ext(data)) - expected).max(axis=(1, 2))
+    np.testing.assert_array_less(worst, tolerances)
 
 
 def pusher_pushing_states(count):

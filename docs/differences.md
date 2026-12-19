@@ -79,8 +79,10 @@ physics, which needs a recent NVIDIA GPU and `warp-lang`.
 
 - **Ant, Humanoid and HumanoidStandup need MuJoCo 3.14 or newer.** Their
   rewards read the bodies' contact forces (`cfrc_ext`); MJX computes them
-  on its JAX physics only, and MuJoCo Warp from 3.14, after each step. Below
-  3.14, `make` raises and says to upgrade.
+  on its JAX physics only, and MuJoCo Warp from 3.14, inside a physics
+  step. The tasks ask for them in an environment step's last physics step
+  only, where Gymnasium reads them. Below 3.14, `make` raises and says to
+  upgrade.
 - **Capsules on the floor, a deliberate workaround.** MuJoCo Warp's
   capsule-on-plane contact turns its tangent to a fixed axis once a capsule
   stands steeper than 60°, where C MuJoCo keeps it along the capsule; Ant's

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- On MuJoCo Warp, Ant, Humanoid and HumanoidStandup compute the bodies'
+  contact forces (`cfrc_ext`) in the last of an environment step's five
+  physics substeps, where Gymnasium reads them, and no longer in all five.
+  Results do not change: every field of the state is bit-for-bit the same.
+
 ## 0.4.0
 
 Upgrade notes: Pusher's results change. Its gripper (capsules) touched the

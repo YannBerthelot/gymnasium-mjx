@@ -176,6 +176,13 @@ def cfrc_ext(data: mjx.Data) -> jax.Array:
     return data._impl.cfrc_ext
 
 
+def with_warp_contact_forces(model: mjx.Model, computed: bool) -> mjx.Model:
+    """The MuJoCo Warp model whose steps do, or do not, compute cfrc_ext."""
+    option = model.opt
+    warp_option = option._impl.replace(run_rne_postconstraint=computed)
+    return model.replace(opt=option.replace(_impl=warp_option))
+
+
 @jax.tree_util.register_dataclass
 @dataclasses.dataclass(frozen=True)
 class State:
@@ -260,11 +267,7 @@ class GymnasiumTask:
             # at the end of the step's forward pass instead; cfrc_ext reads
             # only the contact forces and the bodies' poses, which the
             # integration after it leaves alone, so the two agree.
-            option = self.mjx_model.opt
-            warp_option = option._impl.replace(run_rne_postconstraint=True)
-            self.mjx_model = self.mjx_model.replace(
-                opt=option.replace(_impl=warp_option)
-            )
+            self.mjx_model = with_warp_contact_forces(self.mjx_model, True)
         self.sim_dt = float(self.mj_model.opt.timestep)
         self.dt = self.sim_dt * self.frame_skip
         self.action_size = self.mj_model.nu
@@ -349,20 +352,35 @@ class GymnasiumTask:
         )
 
     def physics_step(self, data: mjx.Data, action: jax.Array) -> mjx.Data:
-        def substep(carry: tuple, _: None) -> tuple[tuple, None]:
+        def substep(carry: tuple, model: mjx.Model) -> tuple:
             data, used = carry
             # The control in data's own dtype (float64 under x64), whatever
             # the action's (Gymnasium's Box actions are float32).
             ctrl = action.astype(data.ctrl.dtype)
-            data = mjx.step(self.mjx_model, data.replace(ctrl=ctrl))
+            data = mjx.step(model, data.replace(ctrl=ctrl))
             # Warp's counters hold only the latest substep: keep the most any
             # substep used, and check once per step (a check per substep cost
             # 11% on Hopper, against 2-4% once per step).
-            return (data, self.warp_room_used(data, used)), None
+            return data, self.warp_room_used(data, used)
+
+        # Gymnasium takes the contact forces once, after the last substep, and
+        # nothing in a substep reads them. Warp computes them inside a step
+        # (in each of its four RK4 stages), so only the last substep does.
+        # From mjx_model, not forward_model: a caller may have changed it.
+        last = self.mjx_model
+        forces_on_last = self.contact_forces and self.physics == "warp"
+        early = with_warp_contact_forces(last, False) if forces_on_last else last
+        early_substeps = self.frame_skip - forces_on_last
 
         with c_contacts():
             carry = (data, self.warp_room_used(data))
-            data, used = jax.lax.scan(substep, carry, None, self.frame_skip)[0]
+            carry = jax.lax.scan(
+                lambda carry, _: (substep(carry, early), None),
+                carry,
+                None,
+                early_substeps,
+            )[0]
+            data, used = substep(carry, last) if forces_on_last else carry
         self.check_warp_room(data, used)
         if self.contact_forces and self.physics != "warp":  # Warp's step did it
             data = mjx.rne_postconstraint(self.mjx_model, data)
