@@ -5,7 +5,10 @@
 - On MuJoCo Warp, Ant, Humanoid and HumanoidStandup compute the bodies'
   contact forces (`cfrc_ext`) in the last of an environment step's five
   physics substeps, where Gymnasium reads them, and no longer in all five.
-  Results do not change: every field of the state is bit-for-bit the same.
+  About 8% less time per step on Humanoid and 5% on Ant (L40S). Results do
+  not change: every field of the state is bit-for-bit the same on a CPU; on
+  a GPU, where MuJoCo Warp does not repeat itself exactly, the old and new
+  steps differ as two runs of the old one do.
 
 ## 0.4.0
 
